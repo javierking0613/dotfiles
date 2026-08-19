@@ -1,0 +1,60 @@
+# neovim 标准库定义：以 lua51 为基础，将 vim 及其子表声明为 any
+[selene]
+base = "lua51"
+
+[vim]
+any = true
+
+[vim.api]
+any = true
+
+[vim.fn]
+any = true
+
+[vim.opt]
+any = true
+
+[vim.o]
+any = true
+
+[vim.g]
+any = true
+
+[vim.b]
+any = true
+
+[vim.w]
+any = true
+
+[vim.v]
+any = true
+
+[vim.env]
+any = true
+
+[vim.lsp]
+any = true
+
+[vim.treesitter]
+any = true
+
+[vim.ui]
+any = true
+
+[vim.pack]
+any = true
+
+[vim.diagnostic]
+any = true
+
+[vim.keymap]
+any = true
+
+[vim.system]
+any = true
+
+[vim.fs]
+any = true
+
+[vim.hl]
+any = true

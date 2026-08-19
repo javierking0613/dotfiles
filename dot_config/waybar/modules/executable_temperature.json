@@ -1,0 +1,7 @@
+{
+    "temperature": {
+        "thermal-zone": 4,
+        "critical-threshold": 80,
+        "format": "  {temperatureC}°C"
+    }
+}

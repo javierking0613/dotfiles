@@ -1,0 +1,26 @@
+layout {
+    gaps 16
+    center-focused-column "never"
+    default-column-width { proportion 0.5; }
+    
+    focus-ring {
+        on
+        width 3
+        active-gradient from="#FFA500FF" to="#32CD3255" angle=45 in="oklch longer hue"
+    }
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    shadow {
+        on
+        softness 30
+        spread 5
+        offset x=0 y=5
+        color "313244"
+        draw-behind-window false
+    }
+}

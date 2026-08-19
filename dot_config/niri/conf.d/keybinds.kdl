@@ -1,0 +1,161 @@
+binds {
+    // ====== 应用与脚本 ======
+    Mod+Shift+Slash    { show-hotkey-overlay; }
+    Mod+T              { spawn "kitty" "-e" "fish"; }
+    Mod+Q repeat=false { close-window; }
+    Mod+E              { spawn "kitty" "-e" "fish" "-c" "'yazi'"; }
+    Mod+Shift+E        { spawn-sh "kitty -e fish -c 'sudo yazi /'"; }
+    Mod+S              { spawn-sh "noctalia msg panel-toggle control-center"; }
+    Mod+R              { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Mod+P              { spawn-sh "noctalia msg panel-toggle session"; }
+    Mod+Space          { spawn "fcitx5-remote" "-t"; }
+    Super+Alt+L        { spawn "hyprlock"; }
+
+    // ====== 窗口焦点切换 ======
+    Mod+Left        { focus-column-left; }
+    Mod+Down        { focus-window-down; }
+    Mod+Up          { focus-window-up; }
+    Mod+Right       { focus-column-right; }
+    Mod+H           { focus-column-left; }
+    Mod+J           { focus-window-down; }
+    Mod+K           { focus-window-up; }
+    Mod+L           { focus-column-right; }
+
+    // ====== 显示器焦点切换 ======
+    Mod+Shift+Left  { focus-monitor-left; }
+    Mod+Shift+Down  { focus-monitor-down; }
+    Mod+Shift+Up    { focus-monitor-up; }
+    Mod+Shift+Right { focus-monitor-right; }
+    Mod+Shift+H     { focus-monitor-left; }
+    Mod+Shift+J     { focus-monitor-down; }
+    Mod+Shift+K     { focus-monitor-up; }
+    Mod+Shift+L     { focus-monitor-right; }
+
+    // ====== 窗口移动（工作区内） ======
+    Mod+Ctrl+Left   { move-column-left; }
+    Mod+Ctrl+Down   { move-window-down; }
+    Mod+Ctrl+Up     { move-window-up; }
+    Mod+Ctrl+Right  { move-column-right; }
+    Mod+Ctrl+H      { move-column-left; }
+    Mod+Ctrl+J      { move-window-down; }
+    Mod+Ctrl+K      { move-window-up; }
+    Mod+Ctrl+L      { move-column-right; }
+
+    // ====== 窗口移动（显示器间） ======
+    Mod+Ctrl+Shift+Left  { move-column-to-monitor-left; }
+    Mod+Ctrl+Shift+Down  { move-column-to-monitor-down; }
+    Mod+Ctrl+Shift+Up    { move-column-to-monitor-up; }
+    Mod+Ctrl+Shift+Right { move-column-to-monitor-right; }
+    Mod+Ctrl+Shift+H     { move-column-to-monitor-left; }
+    Mod+Ctrl+Shift+J     { move-column-to-monitor-down; }
+    Mod+Ctrl+Shift+K     { move-column-to-monitor-up; }
+    Mod+Ctrl+Shift+L     { move-column-to-monitor-right; }
+
+    // ====== 列首/列尾操作 ======
+    Mod+Home        { focus-column-first; }
+    Mod+End         { focus-column-last; }
+    Mod+Ctrl+Home   { move-column-to-first; }
+    Mod+Ctrl+End    { move-column-to-last; }
+
+    // ====== 工作区焦点切换（顺序） ======
+    Mod+Page_Down   { focus-workspace-down; }
+    Mod+Page_Up     { focus-workspace-up; }
+    Mod+U           { focus-workspace-down; }
+    Mod+I           { focus-workspace-up; }
+
+    // ====== 窗口移动（工作区间） ======
+    Mod+Ctrl+Page_Down   { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up     { move-column-to-workspace-up; }
+    Mod+Ctrl+U           { move-column-to-workspace-down; }
+    Mod+Ctrl+I           { move-column-to-workspace-up; }
+
+    // ====== 工作区移动 ======
+    Mod+Shift+Page_Down  { move-workspace-down; }
+    Mod+Shift+Page_Up    { move-workspace-up; }
+    Mod+Shift+U          { move-workspace-down; }
+    Mod+Shift+I          { move-workspace-up; }
+
+    // ====== 鼠标滚轮操作 ======
+    Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
+
+    Mod+WheelScrollRight                     { focus-column-right; }
+    Mod+WheelScrollLeft                      { focus-column-left; }
+    Mod+Ctrl+WheelScrollRight                { move-column-right; }
+    Mod+Ctrl+WheelScrollLeft                 { move-column-left; }
+
+    Mod+Shift+WheelScrollDown                { focus-column-right; }
+    Mod+Shift+WheelScrollUp                  { focus-column-left; }
+    Mod+Ctrl+Shift+WheelScrollDown           { move-column-right; }
+    Mod+Ctrl+Shift+WheelScrollUp             { move-column-left; }
+
+    // ====== 工作区焦点切换（编号） ======
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+
+    // ====== 移动窗口到指定工作区 ======
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+    // ====== 列的合并/拆分 ======
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+
+    // ====== 列移动 ======
+    Mod+Comma        { move-column-left; }
+    Mod+Period       { move-column-right; }
+    Mod+Shift+Comma  { move-window-up; }
+    Mod+Shift+Period { move-window-down; }
+
+    // ====== 列的布局切换 ======
+    Mod+F       { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+Ctrl+F  { expand-column-to-available-width; }
+    Mod+M       { maximize-window-to-edges; }
+    Mod+C       { center-column; }
+    Mod+Ctrl+C  { center-visible-columns; }
+
+    // ====== 列的尺寸调整（固定） ======
+    Mod+Backslash            { switch-preset-column-width; }
+    Mod+Shift+Backslash      { switch-preset-column-width-back; }
+    Mod+Ctrl+Backslash       { reset-window-height; }
+    Mod+Ctrl+Shift+Backslash { switch-preset-window-height; }
+
+    // ====== 列的尺寸调整（动态） ======
+    Mod+Minus       { set-column-width "-10%"; }
+    Mod+Equal       { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // ====== 浮动与总览 ======
+    Mod+V              { toggle-window-floating; }
+    Mod+Shift+V        { switch-focus-between-floating-and-tiling; }
+    Mod+O repeat=false { toggle-overview; }
+    Mod+W              { toggle-column-tabbed-display; }
+
+    // ====== 截图 ======
+    Print       { screenshot; }
+    Ctrl+Print  { screenshot-screen; }
+    Shift+Print { screenshot-window; }
+
+    // ====== 会话控制与退出 ======
+    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+    Mod+Shift+Q { quit; }
+    Ctrl+Alt+Delete { quit; }
+}

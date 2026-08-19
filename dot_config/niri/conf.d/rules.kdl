@@ -1,0 +1,43 @@
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true    
+    draw-border-with-background false
+}
+
+window-rule {
+    open-maximized true
+    match app-id="steam"
+    match app-id="jetbrains-idea"
+}
+
+window-rule {
+    open-floating true
+    match app-id=r#"firefox$"# title="^Picture-in-Picture"
+    match app-id=r#"firefox$"# title="^画中画"
+    match app-id="XEyes"
+}
+
+window-rule {
+    match app-id="dev.noctalia.Noctalia"
+    open-floating true
+    default-column-width { fixed 1080; }
+    default-window-height { fixed 920; }
+}
+
+layer-rule {
+    match namespace="^noctalia-bar-bar$"
+    opacity 1.0
+    geometry-corner-radius 0
+    shadow { off; }
+    background-effect {
+        blur false
+    }
+}
+
+layer-rule {
+    match namespace="^noctalia-(notification|dock|panel|attached-panel|osd|window-switcher)$"
+    background-effect {
+        xray false
+        blur true
+    }
+}

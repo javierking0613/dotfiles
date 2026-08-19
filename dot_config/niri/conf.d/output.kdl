@@ -1,0 +1,7 @@
+output "eDP-1" {
+    mode "1920x1080@144.003"
+    scale 1
+    transform "normal"
+    position x=0 y=0
+    focus-at-startup
+}

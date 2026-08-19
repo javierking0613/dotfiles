@@ -1,0 +1,12 @@
+{
+    "niri/window": {
+        "rewrite": {
+            "(.*)— Mozilla Firefox": "<span font_style=\"normal\">🌎</span> $1",
+            "Mozilla Firefox": "<span font_style=\"normal\">🌎</span>",
+            "(.*)- fish": "<span font_style=\"normal\"> </span>$1",
+            "~: nvim(.*)- nvim": "<span font_style=\"normal\"> </span>$1",
+            "Yazi:(.*)": "<span font_style=\"normal\"> </span>$1"
+        },
+        "format": "{}"
+    }
+}

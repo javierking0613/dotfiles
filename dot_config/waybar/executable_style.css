@@ -1,0 +1,10 @@
+@import "styles/colors.css";
+@import "styles/fonts.css";
+@import "styles/modules-left.css";
+@import "styles/modules-middle.css";
+@import "styles/modules-right.css";
+
+window#waybar {
+    border: 0px solid rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+}

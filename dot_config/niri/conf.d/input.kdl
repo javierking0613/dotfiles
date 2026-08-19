@@ -1,0 +1,16 @@
+input {
+    keyboard {
+        xkb { layout "us"; }
+        numlock
+    }
+
+    touchpad {
+        tap
+        scroll-method "two-finger"
+    }
+
+    mouse {
+        accel-profile "flat"
+        scroll-factor horizontal=2.0 vertical=1.0
+    }
+}

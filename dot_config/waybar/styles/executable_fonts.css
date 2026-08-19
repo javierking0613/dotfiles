@@ -1,0 +1,21 @@
+* {
+    font-family: "LXGW WenKai Mono Screen", "Font Awesome 6", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+#workspaces button.active label,
+#workspaces button.focused label {
+    font-size: 20px;
+}
+
+#window,
+#custom-laucher,
+#custom-power {
+	font-size: 18px;
+}
+
+#window {
+    font-style: italic;
+    color: @white;
+}

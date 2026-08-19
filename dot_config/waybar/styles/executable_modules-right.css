@@ -1,0 +1,118 @@
+#backlight,
+#battery,
+#cpu,
+#custom-system,
+#disk,
+#memory,
+#network,
+#power-profiles-daemon,
+#pulseaudio,
+#temperature,
+#tray {
+    padding: 5px 8px;
+    border-style: solid;
+    background-color: shade(@base, 1);
+    opacity: 1;
+    margin: 4px 0;
+}
+
+#backlight {
+    color: @yellow;
+    border-radius: 10px 0 0 10px;
+}
+
+#pulseaudio {
+    color: @yellow;
+}
+
+#pulseaudio.volume-medium {
+    color: @green;
+}
+
+#pulseaudio.volume-low {
+    color: @teal;
+}
+
+#pulseaudio.muted {
+    color: @surface0;
+}
+
+#tray,
+#custom-system,
+#cpu,
+#disk,
+#memory {
+    color: @sky;
+}
+
+#temperature {
+    color: @teal;
+}
+
+#temperature.critical {
+    color: @red;
+}
+
+#power-profiles-daemon.performance {
+    color: @yellow;
+}
+
+#power-profiles-daemon.balanced {
+    color: @sky;
+}
+
+#power-profiles-daemon.power-saver {
+    color: @green;
+}
+
+#battery {
+    color: @green;
+    border-radius: 0 10px 10px 0;
+    margin-right: 10px;
+}
+
+#battery.charging {
+    color: #81a1c1;
+}
+
+@keyframes blink {
+    to {
+        color: @red;
+    }
+}
+
+#battery.warning:not(.charging) {
+    color: @yellow;
+}
+
+
+#battery.critical:not(.charging) {
+    color: #bf616a;
+    animation-name: blink;
+    animation-duration: 0.5s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+
+#network {
+    color: @green;
+    border-radius: 10px;
+    margin-right: 5px;
+}
+
+#network.disabled {
+    color: @red;
+}
+
+#network.disconnected {
+    color: @red;
+}
+
+#custom-power {
+    color: @base;
+    background-color: @red;
+    border-radius: 10px;
+    margin: 4px 15px 4px 5px;
+    padding: 4px 8px;
+}

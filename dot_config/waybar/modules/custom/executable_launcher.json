@@ -1,0 +1,8 @@
+{
+    "custom/launcher": {
+        "format": " ",
+        "on-click": "rofi -show drun -replace",
+        "tooltip": false
+    }
+}
+

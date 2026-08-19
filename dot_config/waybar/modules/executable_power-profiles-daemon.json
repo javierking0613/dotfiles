@@ -1,0 +1,12 @@
+{
+    "power-profiles-daemon": {
+        "format": "{icon}",
+        "tooltip-format": "模式: {profile}",
+        "tooltip": true,
+        "format-icons": {
+            "performance": "󱐋",
+            "balanced": "",
+            "power-saver": ""
+        }
+    }
+}

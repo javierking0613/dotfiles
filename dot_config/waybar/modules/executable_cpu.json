@@ -1,0 +1,6 @@
+{
+    "cpu": {
+        "format": " {usage: >2}%",
+        "on-click": "kitty -e btop"
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "battery": {
+        "interval": 60,
+        "states": {
+            "warning": 50,
+            "critical": 20
+        },
+        "format": "{icon}",
+        "format-charging": "󰂄 {capacity}% ",
+        "format-icons": ["󰂎 ", "󰁺 ", "󰁻 ", "󰁼 ", "󰁽 ", "󰁾 ", "󰁿 ", "󰂀 ", "󰂂 ", "󰁹 "],
+        "tooltip-format": "电量: {capacity}% | 功率: {power} | 剩余时间:{timeTo}"
+    }
+}

@@ -1,0 +1,25 @@
+cursor {
+    hide-after-inactive-ms 5000
+    hide-when-typing
+    xcursor-theme "My-Mix-Theme"
+    xcursor-size 24
+}
+
+environment {
+    LC_MESSAGES "zh_CN.UTF8"
+    QT_IM_MODULES "wayland;fcitx"
+    SDL_IM_MODULE "fcitx"
+    XMODIFIERS "@im=fcitx"
+}
+
+gestures { 
+    hot-corners { off; }
+}
+
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
+hotkey-overlay { skip-at-startup; }
+prefer-no-csd
+screenshot-path "~/Pictures/Screenshots/Screenshot %Y-%m-%d %H:%M:%S.png"

@@ -1,0 +1,7 @@
+{
+    "disk": {
+        "format": " {percentage_used}% ",
+        "path": "/",
+        "on-click": "kitty -e btop"
+    }
+}

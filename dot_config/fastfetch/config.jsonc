@@ -1,0 +1,88 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "display": {
+        "separator": " "
+    },
+    "modules": [
+        {
+            "type": "os",
+            "key": "{icon} OS", // Just get your distro's logo off nerdfonts.com
+            "keyColor": "blue"
+        },
+        {
+            "type": "kernel",
+            "key": "├─  KER",
+            "keyColor": "blue"
+        },
+        {
+            "type": "packages",
+            "key": "├─󰏖  PKG",
+            "keyColor": "blue"
+        },
+        {
+            "type": "title",
+            "key": "╰─  USR",
+            "format": "{user-name}@{host-name}",
+            "keyColor": "blue"
+        },
+        "break",
+
+        {
+            "type": "wm",
+            "key": " WM",
+            "keyColor": "red"
+        },
+        {
+            "type": "shell",
+            "key": "├─  SHL",
+            "keyColor": "red"
+        },
+        {
+            "type": "terminal",
+            "key": "├─  TER",
+            "keyColor": "red"
+        },
+        {
+            "type": "terminalfont",
+            "key": "├─  TMF",
+            "keyColor": "red"
+        },
+        {
+            "type": "locale",
+            "key": "╰─  LOC",
+            "keyColor": "red"
+        },
+        "break",
+
+        {
+            "type": "host",
+            "key": "󰌢 PC",
+            "keyColor": "green"
+        },
+        {
+            "type": "cpu",
+            "key": "├─󰻠  CPU",
+            "keyColor": "green"
+        },
+        {
+            "type": "gpu",
+            "key": "├─󰍛  GPU",
+            "keyColor": "green"
+        },
+        {
+            "type": "memory",
+            "key": "├─󰑭  MEM",
+            "keyColor": "green"
+        },
+        {
+            "type": "disk",
+            "key": "├─  DSK",
+            "keyColor": "green"
+        },
+        {
+            "type": "display",
+            "key": "╰─󰍹  DSP",
+            "keyColor": "green"
+        }
+    ]
+}

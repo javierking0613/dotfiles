@@ -1,0 +1,7 @@
+include "conf.d/autostart.kdl"
+include "conf.d/input.kdl"
+include "conf.d/layout.kdl"
+include "conf.d/keybinds.kdl"
+include "conf.d/output.kdl"
+include "conf.d/rules.kdl"
+include "conf.d/settings.kdl"

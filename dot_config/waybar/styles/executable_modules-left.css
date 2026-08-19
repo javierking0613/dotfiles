@@ -1,0 +1,33 @@
+#custom-launcher {
+    background-color: @mauve;
+    color: @base;
+    border-radius: 8px;
+    margin: 4px 5px 4px 15px;
+    padding: 4px 8px;
+}
+
+#workspaces {
+    background-color: @base;
+    color: @white;
+    border-radius: 8px;
+    margin: 4px 0;
+    padding: 0 8px;
+}
+
+#workspaces button {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0 2px;
+    color: @white;
+}
+
+#workspaces button:hover {
+    color: @mauve;
+}
+
+#window {
+    margin-left: 4px;
+    padding: 0 8px;
+    background: transparent;
+}
