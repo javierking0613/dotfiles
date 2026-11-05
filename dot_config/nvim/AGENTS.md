@@ -1,52 +1,58 @@
 # AGENTS.md
 
-Neovim configuration in Lua. Uses Neovim's built-in `vim.pack` — **requires Neovim 0.12+**. No external plugin manager (lazy.nvim/packer) and no build/test/lint/CI tooling; verification is manual (`:checkhealth`, `:PackStatus`).
+Personal Neovim config in Lua, using Neovim's built-in `vim.pack` — **requires Neovim 0.12+** (0.12.6 here). No external plugin manager, and no repo tests/CI/build: verify by starting nvim and checking `:checkhealth` / `:PackStatus`.
 
 ## Layout
 
-- `init.lua` — entrypoint; loads modules in order: `config` → `plugins` → `lsp`, each wrapped in `pcall` with a `vim.notify` on failure.
-- `lua/config/` — `options`, `keymap`, `autocmds`, `functions`. Editor settings + global keymaps.
-- `lua/plugins/init.lua` — hand-rolled plugin manager (see contract below).
-- `lua/plugins/<name>.lua` — optional per-plugin config, invoked by the manager.
-- `lua/plugins/nvim-treesitter.lua` — installs parsers and enables `vim.treesitter.start()` highlighting on `FileType`.
-- `lua/lsp/init.lua` — LSP entrypoint. Aggregates per-language modules, registers native servers + `efm`, and auto-installs required mason packages. See "LSP wiring" below.
-- `nvim-pack-lock.json` — pinned plugin revisions, managed by `vim.pack`. Do not hand-edit.
+- `init.lua` — loads `config` → `plugins` → `lsp`; each is wrapped in `pcall`, so one failure notifies but startup continues.
+- `lua/config/` — `options`, `keymap`, `autocmds`, `functions`, aggregated by `config/init.lua`.
+- `lua/plugins/init.lua` — hand-rolled plugin manager; its top-level `plugins` table is the single source of truth (see below).
+- `lua/plugins/<name>.lua` — optional per-plugin config; the filename must equal the plugin's derived name.
+- `lua/plugins/nvim-treesitter.lua` — installs a fixed parser list; highlighting is enabled per buffer with `vim.treesitter.start()` on `FileType` (current nvim-treesitter no longer does this automatically).
+- `lua/lsp/init.lua` — LSP entrypoint; per-language modules live in `lua/lsp/<lang>.lua` (see "LSP").
+- `nvim-pack-lock.json` — pinned revisions written by `vim.pack`; do not hand-edit.
+- `selene.toml` / `neovim.toml` — selene config + `vim` stdlib whitelist; both needed for Lua linting.
+- `lua/plugins/snacks.lua` — dashboard config; see "Plugin quirks".
 
-## Plugin manager contract (`lua/plugins/init.lua`)
+## Plugin manager (`lua/plugins/init.lua`)
 
-The one non-obvious area. To add/remove a plugin, edit the `plugins` table at the top of this file; per-plugin files are config only.
+The one non-obvious area. Add/remove plugins by editing the `plugins` table at the top; per-plugin files are config only.
 
-- **Naming**: a plugin's `name` is the last `/`-segment of `src` with `.git` stripped, unless `spec.name` overrides it (e.g. `yazi` overrides `yazi.nvim`, `dressing` overrides `dressing.nvim`). This name is the `vim.pack.add` name, the lock-file key, and the require path for config.
-- **Config loading**: after `vim.pack.add`, the manager runs `require('plugins.' .. name)`. A config file is invoked only if its filename matches the derived `name`. The module may be: a function (called with `name`), a table with a `setup` function (called with `mod.opts`), or a table with a `config` function (called with `(name, mod.opts)`). A table with only `opts` (no `setup`/`config`) is ignored — such files should call `require('<plugin>').setup(...)` directly instead.
-- Consequence: the config filename must resolve to `require('plugins.' .. name)`. Plugins whose derived name contains a dot (e.g. `img-clip.nvim`) need a `name = '...'` override so the require path maps to a flat `.lua` file (dots become directory separators in `require`).
-- Lazy-load triggers: `event`, `ft`, `cmd`, `keys`, or `lazy = true`. Missing plugins install silently (`confirm=false`, no prompt): a clone runs synchronously on first trigger (brief pause; a notify is shown first).
-- **Dependencies**: a spec may declare `deps = { 'owner/repo', ... }` (or a single string). Deps are auto-registered via `M.add` and loaded before the parent; declared deps are also protected from orphan cleanup.
-- **Disabling**: `enabled = false` on a spec, or `{ disabled = { 'name', ... } }` passed to `M.setup`, keeps the entry but never loads it (`:PackStatus` shows disabled).
-- `build`: a string starting with `:` runs as a vim command; otherwise runs as a shell job in the plugin dir. A `.build_done` stamp prevents re-runs; failed builds write `.build_failed` so they are **not retried every startup** — only a `PackChanged` (install/update) clears both stamps and rebuilds.
-- **Orphan cleanup**: `M.sync()` runs at startup and passes plugins no longer in specs/disabled/deps to `vim.pack.del`, which only affects plugins with lockfile entries. Put a `.keep` file in a plugin's pack dir to exempt it from cleanup (e.g. manually managed plugins). Caveat: any non-git directory in the pack dir (e.g. leftover junk) makes `vim.pack`'s own `lock_repair` fatal at startup — remove such dirs manually.
-- Caveat: a plugin dir whose worktree was never checked out (interrupted clone: `.git` present but no index/files) makes installs time out (`vim/_async.lua` timeout) and startup fail. Fix: `rm -rf` the dir and let `vim.pack` reinstall from the lockfile, or manually full-clone and `git checkout` the locked rev.
+- **Name**: last `/` segment of `src` minus `.git`, unless `spec.name` overrides it. This name is the `vim.pack` name, the lockfile key, and the `require('plugins.' .. name)` path. A config file only works for a dot-free name, so dotted repos with config files (`img-clip.nvim`, `yazi.nvim`, `snacks.nvim`, …) need a `name` override — dots in `require` are path separators.
+- **Config module shapes**: a function is called as `(name)`; a table with `setup` gets `mod.setup(mod.opts)`; a table with `config` gets `(name, mod.opts)`. A table with only `opts` (no `setup`/`config`) is ignored — such files must call `require('<plugin>').setup(...)` directly.
+- **No config file**: `spec.setup = true` (or any non-nil `spec.opts`) makes the manager `require(name)` and call `mod.setup(mod.opts)`. It passes the *module's* `opts`, not `spec.opts`. Used by `nvim-autopairs` and `nvim-ts-autotag`.
+- **Install flow**: at `VimEnter`, `M.setup` batch-adds **every** spec and dep with `vim.pack.add(..., { load = false, confirm = false })`. Missing plugins install silently at startup, not on first trigger. `M.add` runs earlier: non-lazy specs load immediately, lazy ones just register triggers.
+- **Loading**: `M.load` first tries `vim.cmd.packadd`; only on failure does it fall back to a synchronous single-spec `vim.pack.add`. A plugin is marked loaded only if its config ran successfully (failures stay visible in `:PackStatus`).
+- **Lazy triggers**: `event`, `ft` (FileType), `cmd` (placeholder user command, deleted and replayed after load), `keys` (placeholder mapping, deleted then `feedkeys`-replayed), or `lazy = true`.
+- **Dependencies**: `deps = { 'owner/repo', ... }` (or one string); auto-registered, loaded before the parent, and protected from orphan cleanup.
+- **Disabling**: `enabled = false` or `M.setup(specs, { disabled = { 'name' } })` keeps the spec out of `M.specs` and never loads it (`:PackStatus` lists it separately).
+- **Builds**: a `build` string starting with `:` runs as a Vim command; otherwise a shell command (`vim.system`, cwd = plugin dir). `.build_done` / `.build_failed` stamps stop retries; a `PackChanged` install/update clears both and rebuilds.
+- **Orphan cleanup**: `M.sync()` runs at startup and `vim.pack.del` removes lockfile-managed plugins that are not in specs or deps (deleting from disk and lockfile). There is **no `.keep` exemption** — add the plugin to the table or remove its dir manually. Also: any non-git directory left in the pack dir makes `vim.pack`'s startup `lock_repair` fail (it runs `git` in every plugin dir).
+- **Interrupted clone**: a plugin dir with `.git` but no checked-out worktree can make installs time out (`vim/_async.lua`) and startup fail. Fix: `rm -rf` that dir and let `vim.pack` reinstall, or clone and `git checkout` the locked rev.
 
 ## Commands
 
-- `:PackUpdate [name ...]` — update plugins (`!` skips confirmation). Tab-completes plugin names.
-- `:PackStatus` — show loaded / lazy-pending / disabled (`!` opens `vim.pack.update` review UI).
+- `:PackUpdate [name ...]` — update plugins (`!` skips confirmation); tab-completes plugin names.
+- `:PackStatus` — show loaded / lazy-pending / disabled. `!` (or passing names) opens the `vim.pack.update` review UI in offline mode instead.
 
-## LSP wiring (`lua/lsp/`)
+## LSP (`lua/lsp/`)
 
-Strictly `vim.lsp` + `mason` — **no** `nvim-lspconfig`, `mason-lspconfig`, or `mason-tool-installer`. Add a language by creating `lua/lsp/<lang>.lua` and listing it in `lang_modules` in `init.lua` as `'lsp.<lang>'` (note the `lsp.` require prefix).
+Strictly `vim.lsp` + `mason` — **no** `nvim-lspconfig`, `mason-lspconfig`, or `mason-tool-installer`.
 
-- Each per-language module returns `{ servers = { [name] = cfg }, efm = { [filetype] = {entries} }, packages = { 'mason-pkg', ... } }`.
-- `init.lua` loops modules: `vim.lsp.config(name, cfg)` + `vim.lsp.enable(name)` for each server; merges all `efm` entries by filetype; registers one `efm-langserver` over the union of those filetypes.
-- **Formatters and linters are CLI tools wrapped by efm** (an LSP server), so they also flow through `vim.lsp` — not via a dedicated formatter/linter plugin.
-- **Format-on-save** runs on `BufWritePre` and is filtered to the `efm` client only (`<leader>lf` formats manually). Native servers' own formatting is intentionally bypassed to avoid conflicts.
-- Mason auto-install uses `mason-registry` directly: missing packages in the aggregated list are installed in the background at startup (registry refresh is skipped when nothing is missing, so no network on every boot; install failures are silent). The full list is exposed as `require('lsp').required_packages`.
-- Covered: C/C++ (`clangd`/`clang-format`/`cppcheck`), JS/TS (`ts_ls`/`prettier`/`eslint_d`), bash (`bashls`/`shfmt`/`shellcheck`), HTML (`html`/`prettier`/`htmlhint`), CSS (`cssls`/`prettier`/`stylelint`), Python (`pyright`/`black`/`ruff`), Lua (`lua_ls`/`stylua`/`selene`), JSON (`jsonls`/`prettier`; jsonc 仅诊断不格式化).
-- Caveat: `selene` (Lua linter) needs `selene.toml` + `neovim.toml` at the repo root to whitelist the `vim` stdlib (std = "neovim"); selene 0.31+ uses `--display-style=Quiet` (the old `concise` is gone).
+- Add a language: create `lua/lsp/<lang>.lua` returning `{ servers = { [name] = cfg }, efm = { [filetype] = { entries } }, packages = { 'mason-pkg', ... } }`, then list `'lsp.<lang>'` in `lang_modules` in `init.lua` (note the `lsp.` prefix).
+- `init.lua` registers each server with `vim.lsp.config` + `vim.lsp.enable`, merges `efm` entries by filetype, and registers one `efm-langserver` over the union of those filetypes.
+- **Formatters and linters are CLI tools run through efm**, not native servers and not a separate formatter/linter plugin. Native servers set `provideFormatter = false` where applicable.
+- **Format-on-save** runs on `BufWritePre`; it and `<leader>lf` are filtered to the `efm` client, so other clients never format.
+- Mason auto-install uses the `mason-registry` API: missing packages install in the background, registry refresh is skipped when nothing is missing (no network on normal boots), and failures are swallowed. `require('lsp').required_packages` is the full list.
+- Covered: C/C++ (`clangd`/`clang-format`/`cppcheck`), JS/TS (`ts_ls`/`prettier`/`eslint_d`), bash (`bashls`/`shfmt`/`shellcheck`), HTML (`html`/`prettier`/`htmlhint`), CSS/SCSS/LESS (`cssls`/`prettier`/`stylelint`), Python (`pyright`/`black`/`ruff`), Lua (`lua_ls`/`stylua`/`selene`), JSON (`jsonls`/`prettier`; jsonc is diagnosed but never formatted).
+
+## Plugin quirks
+
+- **snacks dashboard** (`lua/plugins/snacks.lua`): `sections` and `formats` are top-level keys on `dashboard`, **not** inside `preset` (only `keys`/`header`/`pick` belong to `preset`). Nesting them under `preset` silently falls back to the default sections, whose `startup` section calls `require("lazy.stats")` and errors on this config (no lazy.nvim). The custom startup-stat section reads `require("plugins").loaded`/`.specs` and caches `ms` once; `vim.g.start_time` is set in `lua/config/options.lua`.
 
 ## Conventions
 
-- Leader is **space**.
-- Indent: 4 spaces, `expandtab`.
-- Code comments are written in **Chinese** — preserve this style when editing.
-- Lua linter is `selene` (configured in `lua/lsp/lua.lua`, runs through efm); `vim` stdlib is whitelisted via `selene.toml` + `neovim.toml` at the repo root.
-- JSON/JSONC buffers use 2-space indent and plain `text` buffers disable completion (`vim.b.completion = false`, blink reads it) — both in `lua/config/autocmds.lua`.
+- Leader is **space**; indent is 4 spaces with `expandtab`.
+- Code comments are in **Chinese** — preserve this when editing.
+- `selene` lints Lua through efm; `neovim.toml` whitelists the `vim` stdlib. `selene.toml` intentionally allows `mixed_table`, `multiple_statements`, `global_usage`, and `incorrect_standard_library_use` (e.g. the plugin table mixes array/keyed entries) — don't "fix" those patterns. selene ≥0.31 uses `--display-style=Quiet`; the old `concise` is gone.
+- JSON/JSONC buffers use 2-space indent, and plain `text` buffers set `vim.b.completion = false` (blink reads it). Both autocmds are registered at startup in `lua/config/autocmds.lua` because blink loads lazily.

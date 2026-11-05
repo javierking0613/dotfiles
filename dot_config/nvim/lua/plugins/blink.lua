@@ -1,5 +1,4 @@
 require('blink.cmp').setup({
-    opts_extend = { 'sources.default' },
     keymap = { preset = 'super-tab' },
     appearance = { nerd_font_variant = 'mono' },
     completion = { documentation = { auto_show = false } },

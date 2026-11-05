@@ -7,17 +7,26 @@ vim.g.loaded_python3_provider = 0
 vim.g.loaded_ruby_provider = 0
 
 -- 外观
-opt.number = true           -- 显示行号
-opt.relativenumber = true   -- 相对行号
-opt.cursorline = true       -- 高亮当前行
-opt.termguicolors = true    -- 真彩色
-opt.laststatus = 3          -- 合并状态栏
-opt.scrolloff = 8           -- 光标上下保留行数
+opt.number = true -- 显示行号
+opt.relativenumber = true -- 相对行号
+opt.cursorline = true -- 高亮当前行
+opt.termguicolors = true -- 真彩色
+opt.laststatus = 3 -- 合并状态栏
+opt.scrolloff = 8 -- 光标上下保留行数
+opt.winborder = "rounded" -- 统一悬浮窗边框
+opt.signcolumn = "yes" -- 常驻符号列
+
+-- 搜索
+opt.ignorecase = true
+opt.smartcase = true
+opt.incsearch = true
+opt.hlsearch = true
 
 -- 通用行为
-opt.clipboard = 'unnamedplus' -- 与系统剪贴板互通
-opt.mouse = 'a'               -- 启用鼠标
-opt.undofile = true           -- 持久化撤销历史
+opt.mouse = "a" -- 启用鼠标
+opt.undofile = true -- 持久化撤销历史
+opt.confirm = true -- 未保存弹窗
+opt.jumpoptions = "view" -- 跳转后保留视图
 
 -- 缩进
 opt.tabstop = 4

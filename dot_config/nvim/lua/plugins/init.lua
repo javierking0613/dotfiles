@@ -15,29 +15,22 @@ M.is_building = {} -- 构建中状态         { [name] = true }
 -- ═══════════════════════════
 
 local plugins = {
-    { "romgrk/barbar.nvim" },
-    { "stevearc/dressing.nvim", name = 'dressing' },
-    { "nvim-lualine/lualine.nvim", name = "lualine" },
-    { "nvim-tree/nvim-web-devicons" },
     { "folke/tokyonight.nvim", name = "tokyonight" },
+    { "nvim-tree/nvim-web-devicons" },
+    { "nvim-lualine/lualine.nvim", name = "lualine" },
+    { "romgrk/barbar.nvim" },
     { "folke/which-key.nvim", name = "which-key" },
-    { "HakonHarnes/img-clip.nvim", name = "img-clip" },
     { "folke/snacks.nvim", name = "snacks" },
-    { "numToStr/Comment.nvim" },
+    { "HakonHarnes/img-clip.nvim", name = "img-clip" },
     { "nvim-treesitter/nvim-treesitter" },
     { "NStefan002/visual-surround.nvim", name = "visual-surround" },
     { "mason-org/mason.nvim", name = "mason" },
-    { "folke/noice.nvim", name = "noice", deps = { "MunifTanjim/nui.nvim", "rcarriga/nvim-notify" } },
+    { "folke/noice.nvim", name = "noice", deps = { "MunifTanjim/nui.nvim" } },
     { "lewis6991/gitsigns.nvim", name = "gitsigns", event = "BufReadPost" },
     { "hiphish/rainbow-delimiters.nvim", event = "BufReadPost" },
-    { "windwp/nvim-autopairs", event = "InsertEnter" },
-    { "windwp/nvim-ts-autotag", event = { "BufReadPre", "BufNewFile" } },
-    {
-        "saghen/blink.cmp",
-        name = "blink",
-        event = "InsertEnter",
-        deps = { "saghen/blink.lib", "rafamadriz/friendly-snippets" },
-    },
+    { "windwp/nvim-autopairs", event = "InsertEnter", setup = true },
+    { "windwp/nvim-ts-autotag", ft = { "html", "javascript", "typescript", "vue", "xml" }, setup = true },
+    { "saghen/blink.cmp", name = "blink", build = ":lua local ok, err = require('blink.cmp').build():pwait(); if not ok then error(err) end", deps = { "saghen/blink.lib", "rafamadriz/friendly-snippets" } },
     { "folke/todo-comments.nvim", name = "todo-comments", event = "BufReadPost", deps = { "nvim-lua/plenary.nvim" } },
     { "MeanderingProgrammer/render-markdown.nvim", ft = { "markdown" } },
     { "folke/trouble.nvim", cmd = "Trouble" },
@@ -360,21 +353,52 @@ end
 -- 插件管理
 -- ═══════════════════════════
 
--- 加载插件自定义配置
+-- 加载插件自定义配置，返回是否成功
+-- 失败时不抛出，仅通知并返回 false，避免阻断后续插件加载
 function M.load_config(name)
+    local spec = M.specs[name] or {}
     local ok, mod = pcall(require, "plugins." .. name)
-    if not ok then
-        return
+
+    -- 存在配置文件
+    local has_conf = #vim.api.nvim_get_runtime_file("lua/plugins/" .. name .. ".lua", false) > 0
+    if has_conf then
+        if not ok then
+            vim.notify("[] load plugins." .. name .. "'s config failed: " .. tostring(mod), vim.log.levels.ERROR)
+            return false
+        end
+        local conf_ok = true
+        if type(mod) == "function" then
+            conf_ok = pcall(mod, name)
+        elseif type(mod) == "table" then
+            if type(mod.setup) == "function" then
+                conf_ok = pcall(mod.setup, mod.opts)
+            elseif type(mod.config) == "function" then
+                conf_ok = pcall(mod.config, name, mod.opts or {})
+            end
+        end
+        if not conf_ok then
+            vim.notify("[] run plugins." .. name .. "'s config failed", vim.log.levels.ERROR)
+            return false
+        end
+        return true
     end
-    if type(mod) == "function" then
-        mod(name)
-    elseif type(mod) == "table" then
-        if type(mod.setup) == "function" then
-            mod.setup(mod.opts)
-        elseif type(mod.config) == "function" then
-            mod.config(name, mod.opts or {})
+
+    -- 不存在配置文件
+    if spec.opts == nil and spec.setup ~= true then
+        return true
+    end
+    if not ok then
+        vim.notify("[] require " .. name .. " failed: " .. tostring(mod), vim.log.levels.ERROR)
+        return false
+    end
+    if type(mod.setup) == "function" then
+        local s_ok = pcall(mod.setup, mod.opts)
+        if not s_ok then
+            vim.notify("[] run " .. name .. ".setup failed", vim.log.levels.ERROR)
+            return false
         end
     end
+    return true
 end
 
 -- 加载单个插件
@@ -404,43 +428,34 @@ function M.load(name)
     -- 清理触发器
     cleanup_triggers(name)
 
-    -- vim.pack.add: 安装 (若不存在) + 挂载到运行时
-    -- confirm=false: 缺失时静默安装，不弹确认框（首次使用会同步 clone，先提示）
-    if not get_root(name) then
-        vim.schedule(function()
-            vim.notify("首次安装插件 " .. name .. " 中，请稍候...", vim.log.levels.INFO)
-        end)
+    -- 挂载插件
+    local ok, err = pcall(vim.cmd.packadd, name)
+    if not ok then
+        local check = pcall(vim.pack.add, {
+            { src = resolve_src(spec.src), name = name, version = spec.version, subdir = spec.subdir },
+        }, { confirm = false })
+        if not check then
+            vim.notify("[] require " .. name .. " failed: " .. tostring(err), vim.log.levels.ERROR)
+            return
+        end
     end
-    vim.pack.add({
-        {
-            src = resolve_src(spec.src),
-            name = name,
-            version = spec.version,
-            subdir = spec.subdir,
-        },
-    }, { confirm = false })
 
     -- 构建检查
     check_health(name, spec.build)
 
-    -- 标记已加载
+    -- 加载插件自定义配置；仅当成功才标记已加载，便于 :PackStatus 反映失败
+    if not M.load_config(name) then
+        return
+    end
     M.loaded[name] = true
-
-    -- 加载插件自定义配置
-    M.load_config(name)
 end
 
 -- 扫描磁盘，删除不在 specs 也不在 disabled 中的孤儿插件
 function M.sync()
     local protected = {}
-    for name in pairs(M.specs) do
-        protected[name] = true
+    for n in pairs(M.specs) do
+        protected[n] = true
     end
-    for name in pairs(M.disabled) do
-        protected[name] = true
-    end
-
-    -- 保护所有 spec 声明的依赖（含懒加载插件尚未注册的依赖），避免被误当孤儿删除
     for _, spec in pairs(M.specs) do
         if spec.deps then
             local deps = type(spec.deps) == "table" and spec.deps or { spec.deps }
@@ -451,39 +466,15 @@ function M.sync()
             end
         end
     end
-
-    local pack_dir = vim.fn.stdpath("data") .. "/site/pack"
     local orphans = {}
-    local kept = {}
-
-    for _, pkg in ipairs(vim.fn.expand(pack_dir .. "/*", false, true)) do
-        for _, type_dir in ipairs({ "start", "opt" }) do
-            local dir = pkg .. "/" .. type_dir
-            if vim.fn.isdirectory(dir) == 1 then
-                for _, d in ipairs(vim.fn.expand(dir .. "/*", false, true)) do
-                    local name = d:match("([^/]+)$")
-                    if name ~= "README.md" and name ~= "doc" and not protected[name] then
-                        -- 含 .keep 标记的目录视为手动管理，跳过删除
-                        if vim.fn.filereadable(d .. "/.keep") == 1 then
-                            table.insert(kept, name)
-                        else
-                            table.insert(orphans, name)
-                        end
-                    end
-                end
-            end
+    for _, p in ipairs(vim.pack.get()) do
+        local n = p.spec.name
+        if not protected[n] and not p.active then
+            table.insert(orphans, n)
         end
     end
-
-    if #kept > 0 then
-        vim.schedule(function()
-            vim.notify("Skipping manually managed plugins (.keep): " .. table.concat(kept, ", "), vim.log.levels.INFO)
-        end)
-    end
-
     if #orphans > 0 then
         vim.schedule(function()
-            vim.notify("Cleaning orphaned plugins: " .. table.concat(orphans, ", "), vim.log.levels.INFO)
             vim.pack.del(orphans)
         end)
     end
@@ -524,6 +515,36 @@ function M.add(spec)
     end
 end
 
+-- 递归收集规格及其依赖，用于启动时一次性注册
+local function collect_specs(specs)
+    local list, seen = {}, {}
+    local function push(src, spec)
+        local name = plugin_name({ src = src, name = spec and spec.name })
+        if seen[name] then
+            return
+        end
+        seen[name] = true
+        table.insert(list, {
+            src = resolve_src(src),
+            name = name,
+            version = spec and spec.version or nil,
+            subdir = spec and spec.subdir or nil,
+        })
+    end
+    for _, spec in ipairs(specs) do
+        push(spec.src, spec)
+        if spec.deps then
+            local deps = type(spec.deps) == "table" and spec.deps or { spec.deps }
+            for _, dep in ipairs(deps) do
+                if type(dep) == "string" then
+                    push(dep, nil)
+                end
+            end
+        end
+    end
+    return list
+end
+
 -- 批量注册插件 + 启动流程
 function M.setup(specs, opts)
     opts = opts or {}
@@ -535,25 +556,30 @@ function M.setup(specs, opts)
         end
     end
 
-    -- 注册所有规格
+    -- 规范化
+    for _, spec in ipairs(specs) do
+        if type(spec[1]) == "string" and not spec.src then
+            spec.src = spec[1]
+            spec[1] = nil
+        end
+        spec.name = plugin_name(spec)
+    end
+
+    -- 批量注册：一次性装好全部插件（含依赖），只登记不加载
+    vim.api.nvim_create_autocmd("VimEnter", {
+        group = vim.api.nvim_create_augroup("PackBatchInstall", { clear = true }),
+        once = true,
+        callback = function()
+            vim.pack.add(collect_specs(specs), { load = false, confirm = false })
+        end,
+    })
+
+    -- 逐个注册规格（此处只会登记触发器/构建监听，不再触发安装）
     for _, spec in ipairs(specs) do
         M.add(spec)
     end
 
-    -- 孤儿清理
     M.sync()
-
-    -- 打印统计
-    local loaded_count, pending_count = 0, 0
-    for _ in pairs(M.loaded) do
-        loaded_count = loaded_count + 1
-    end
-    for name in pairs(M.specs) do
-        if not M.loaded[name] then
-            pending_count = pending_count + 1
-        end
-    end
-    vim.notify(string.format("%d plugins loaded, %d lazy-pending", loaded_count, pending_count), vim.log.levels.INFO)
 end
 
 -- 获取已加载插件名列表

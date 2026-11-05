@@ -40,33 +40,53 @@ map("x", "<S-Tab>", "<gv", { desc = "整体反缩进" })
 map("n", "<leader>e", "<cmd>Yazi<CR>", { desc = "打开 yazi 文件管理器" })
 
 -- 文件搜索 (snacks.picker)
-map("n", "<leader>f", function() require('snacks').picker.files() end, { desc = "查找文件" })
-map("n", "<leader>/", function() require('snacks').picker.grep() end, { desc = "全文搜索" })
-map("n", "<leader>b", function() require('snacks').picker.buffers() end, { desc = "切换缓冲区" })
+map("n", "<leader>f", function()
+    require("snacks").picker.files()
+end, { desc = "查找文件" })
+map("n", "<leader>/", function()
+    require("snacks").picker.grep()
+end, { desc = "全文搜索" })
+map("n", "<leader>b", function()
+    require("snacks").picker.buffers()
+end, { desc = "切换缓冲区" })
 
--- LSP相关
-local lsp_guard = require('config.functions').lsp_guard
-map("n", "gd", lsp_guard(vim.lsp.buf.definition), { desc = "跳转到定义" })
-map("n", "gr", lsp_guard(vim.lsp.buf.references), { desc = "跳转到引用" })
-map("n", "gi", lsp_guard(vim.lsp.buf.implementation), { desc = "跳转到实现" })
-map("n", "gt", lsp_guard(vim.lsp.buf.type_definition), { desc = "跳转到类型定义" })
-map("n", "K", lsp_guard(vim.lsp.buf.hover), { desc = "悬浮帮助" })
-map("n", "<leader>rn", lsp_guard(vim.lsp.buf.rename), { desc = "重命名" })
-map("n", "<leader>ca", lsp_guard(vim.lsp.buf.code_action), { desc = "代码操作" })
-map("n", "[d", vim.diagnostic.goto_prev, { desc = "上一个诊断" })
-map("n", "]d", vim.diagnostic.goto_next, { desc = "下一个诊断" })
+-- LSP 相关
+vim.api.nvim_create_autocmd("LspAttach", {
+    group = vim.api.nvim_create_augroup("UserLspKeyMap", { clear = true }),
+    callback = function(args)
+        local function lmap(lhs, rhs, desc)
+            vim.keymap.set("n", lhs, rhs, { buffer = args.buf, desc = desc })
+        end
+        local picker = require("snacks").picker
+        lmap("gd", vim.lsp.buf.definition, "跳转到定义")
+        lmap("grr", function()
+            picker.lsp_references()
+        end, "引用列表")
+        lmap("gri", function()
+            picker.lsp_implementations()
+        end, "实现列表")
+        lmap("grt", vim.lsp.buf.type_definition, "类型定义")
+        lmap("<leader>rn", vim.lsp.buf.rename, "重命名")
+        lmap("<leader>ca", vim.lsp.buf.code_action, "代码操作")
+    end,
+})
+
+-- 代码诊断
+map("n", "[d", function()
+    vim.diagnostic.jump({ count = -1, float = true })
+end, { desc = "上一个诊断" })
+map("n", "]d", function()
+    vim.diagnostic.jump({ count = 1, float = true })
+end, { desc = "下一个诊断" })
 map("n", "[t", function()
     require("todo-comments").jump_prev()
 end, { desc = "上一个待办" })
 map("n", "]t", function()
     require("todo-comments").jump_next()
 end, { desc = "下一个待办" })
-map("n", "<leader>ld", vim.diagnostic.open_float, { desc = "显示诊断信息" })
-map("n", "<leader>lt", "<cmd>Trouble diagnostics toggle<CR>", { desc = "打开诊断列表" })
+map("n", "ld", vim.diagnostic.open_float, { desc = "显示诊断信息" })
+map("n", "lt", "<cmd>Trouble diagnostics toggle<CR>", { desc = "打开诊断列表" })
 
 -- 代码注释
 map("n", "<C-_>", "gcc", { remap = true, desc = "注释当前行" })
 map("x", "<C-_>", "gc", { remap = true, desc = "注释选中块" })
-map("n", "<C-/>", "gcc", { remap = true, desc = "注释当前行 (GUI)" })
-map("x", "<C-/>", "gc", { remap = true, desc = "注释选中块 (GUI)" })
-

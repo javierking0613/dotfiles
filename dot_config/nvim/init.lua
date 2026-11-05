@@ -1,3 +1,5 @@
+vim.g.start_time = vim.uv.hrtime() -- 记录启动初始时间
+
 -- 容错加载：单个模块出错时提示并继续，避免整个启动失败
 local function load(name)
     local ok, err = pcall(require, name)
