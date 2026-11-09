@@ -34,6 +34,5 @@ return {
     efm = {
         json = tools,
     },
-    packages = { "json-lsp" },
+    packages = { "json-lsp", "prettier" },
 }
-

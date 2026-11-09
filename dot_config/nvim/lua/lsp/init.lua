@@ -47,6 +47,7 @@ local function format(bufnr)
         filter = function(client)
             return client.name == "efm"
         end,
+        timeout_ms = 3000,
     })
 end
 

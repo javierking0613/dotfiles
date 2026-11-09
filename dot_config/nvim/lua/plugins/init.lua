@@ -19,9 +19,9 @@ local plugins = {
     { "nvim-tree/nvim-web-devicons" },
     { "nvim-lualine/lualine.nvim", name = "lualine" },
     { "romgrk/barbar.nvim" },
-    { "folke/which-key.nvim", name = "which-key" },
+    { "folke/which-key.nvim", name = "which-key", event = "UIEnter" },
     { "folke/snacks.nvim", name = "snacks" },
-    { "HakonHarnes/img-clip.nvim", name = "img-clip" },
+    { "HakonHarnes/img-clip.nvim", name = "img-clip", ft = { "markdown", "tex" } },
     { "nvim-treesitter/nvim-treesitter" },
     { "NStefan002/visual-surround.nvim", name = "visual-surround" },
     { "mason-org/mason.nvim", name = "mason" },
@@ -30,11 +30,16 @@ local plugins = {
     { "hiphish/rainbow-delimiters.nvim", event = "BufReadPost" },
     { "windwp/nvim-autopairs", event = "InsertEnter", setup = true },
     { "windwp/nvim-ts-autotag", ft = { "html", "javascript", "typescript", "vue", "xml" }, setup = true },
-    { "saghen/blink.cmp", name = "blink", build = ":lua local ok, err = require('blink.cmp').build():pwait(); if not ok then error(err) end", deps = { "saghen/blink.lib", "rafamadriz/friendly-snippets" } },
+    {
+        "saghen/blink.cmp",
+        name = "blink",
+        build = ":lua local ok, err = require('blink.cmp').build():pwait(); if not ok then error(err) end",
+        deps = { "saghen/blink.lib", "rafamadriz/friendly-snippets" },
+    },
     { "folke/todo-comments.nvim", name = "todo-comments", event = "BufReadPost", deps = { "nvim-lua/plenary.nvim" } },
     { "MeanderingProgrammer/render-markdown.nvim", ft = { "markdown" } },
     { "folke/trouble.nvim", cmd = "Trouble" },
-    { "mikavilpas/yazi.nvim", name = "yazi", deps = { "nvim-lua/plenary.nvim" } },
+    { "mikavilpas/yazi.nvim", name = "yazi", cmd = "Yazi", deps = { "nvim-lua/plenary.nvim" } },
 }
 
 -- ═══════════════════════════
@@ -316,8 +321,8 @@ local function setup_lazy(name, spec)
                     -- 同步加载插件
                     M.load(name)
                     -- 回放按键，触发插件自身的键映射
-                    local feed = vim.api.nvim_replace_termcodes(lhs, true, true, true)
-                    vim.api.nvim_feedkeys(feed, "", false)
+                    local feed = vim.api.nvim_replace_termcodes(lhs, true, false, true)
+                    vim.api.nvim_feedkeys(feed, "m", false)
                 end, opts)
             end
         end
