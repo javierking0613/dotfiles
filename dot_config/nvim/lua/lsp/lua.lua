@@ -8,7 +8,7 @@ local tools = {
         formatStdin = true,
     },
     {
-        lintCommand = "selene --display-style=Quiet ${INPUT}",
+        lintCommand = "selene --display-style=Quiet '${INPUT}'",
         lintStdin = false,
         lintFormats = {
             "%f:%l:%c: %trror[%*[^]]]: %m",

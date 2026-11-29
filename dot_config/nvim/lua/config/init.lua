@@ -1,15 +1,12 @@
 local config = {}
 
-config.options  = require('config.options')
-config.keymap   = require('config.keymap')
-config.autocmds = require('config.autocmds')
-config.functions = require('config.functions')
-
-for _, k in ipairs{"options","keymap","autocmds","functions"} do
-  local ok, err = pcall(require, "config."..k)
-  if not ok then
-    vim.notify("[config] "..k.." 失败: "..tostring(err), vim.log.levels.ERROR)
-  end
+for _, name in ipairs({ "options", "keymap", "autocmds", "functions" }) do
+    local ok, mod = pcall(require, "config." .. name)
+    if ok then
+        config[name] = mod
+    else
+        vim.notify("[config] " .. name .. " 失败: " .. tostring(mod), vim.log.levels.ERROR)
+    end
 end
 
 return config

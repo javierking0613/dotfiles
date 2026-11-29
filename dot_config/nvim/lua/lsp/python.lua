@@ -9,7 +9,7 @@ local tools = {
     },
     {
         -- ruff 的 concise 格式：path:line:col: code message
-        lintCommand = 'ruff check --output-format=concise --stdin-filename ${INPUT} -',
+        lintCommand = 'ruff check --output-format=concise --stdin-filename "${INPUT}" -',
         lintStdin   = true,
         lintFormats = { '%f:%l:%c: %m' },
         lintIgnoreExitCode = true,

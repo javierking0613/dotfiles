@@ -6,8 +6,6 @@ map("n", "<C-s>", "<cmd>write<CR>", { desc = "保存文件" })
 map("i", "<C-s>", "<cmd>write<CR>", { desc = "保存文件" })
 map("n", "<C-q>", "<cmd>quit<CR>", { desc = "关闭当前窗口" })
 map("i", "<C-q>", "<cmd>quit<CR>", { desc = "关闭当前窗口" })
-map("n", "<C-Q>", "<cmd>qa<CR>", { desc = "退出 NeoVim" })
-map("i", "<C-Q>", "<cmd>qa<CR>", { desc = "退出 NeoVim" })
 map("n", "<leader>q", function()
     require("config.functions").smart_close()
 end, { desc = "智能关闭缓冲区" })
@@ -78,14 +76,23 @@ end, { desc = "上一个诊断" })
 map("n", "]d", function()
     vim.diagnostic.jump({ count = 1, float = true })
 end, { desc = "下一个诊断" })
+local function todo_jump(method)
+    local ok, todo = pcall(require, "todo-comments")
+    if not ok then
+        vim.notify("todo-comments 未加载: " .. tostring(todo), vim.log.levels.WARN)
+        return
+    end
+    todo[method]()
+end
+
 map("n", "[t", function()
-    require("todo-comments").jump_prev()
+    todo_jump("jump_prev")
 end, { desc = "上一个待办" })
 map("n", "]t", function()
-    require("todo-comments").jump_next()
+    todo_jump("jump_next")
 end, { desc = "下一个待办" })
-map("n", "ld", vim.diagnostic.open_float, { desc = "显示诊断信息" })
-map("n", "lt", "<cmd>Trouble diagnostics toggle<CR>", { desc = "打开诊断列表" })
+map("n", "<leader>ld", vim.diagnostic.open_float, { desc = "显示诊断信息" })
+map("n", "<leader>lt", "<cmd>Trouble diagnostics toggle<CR>", { desc = "打开诊断列表" })
 
 -- 代码注释
 map("n", "<C-_>", "gcc", { remap = true, desc = "注释当前行" })

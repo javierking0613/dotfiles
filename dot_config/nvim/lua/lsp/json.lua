@@ -1,7 +1,7 @@
 -- JSON
 --  server   : jsonls (vscode-json-language-server)
 --  formatter: prettier (经 efm，默认 2 空格缩进)
--- jsonc 仅提供诊断，不做格式化（prettier 无法解析注释）
+-- json / jsonc 均由 prettier 格式化（保留注释）
 local tools = {
     {
         formatCommand = 'prettier --parser json --stdin-filepath "${INPUT}"',
@@ -33,6 +33,7 @@ return {
     },
     efm = {
         json = tools,
+        jsonc = tools,
     },
     packages = { "json-lsp", "prettier" },
 }

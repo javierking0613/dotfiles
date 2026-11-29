@@ -16,13 +16,4 @@ function M.smart_close()
     end
 end
 
--- 包一层 LSP 操作：当前缓冲区无 LSP 客户端时静默跳过
-function M.lsp_guard(fn)
-    return function(...)
-        local clients = vim.lsp.get_clients({ bufnr = vim.api.nvim_get_current_buf() })
-        if #clients == 0 then return end
-        return fn(...)
-    end
-end
-
 return M

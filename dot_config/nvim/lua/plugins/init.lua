@@ -7,7 +7,7 @@ local M = {}
 M.specs = {} -- 已注册的插件规格表 { [name] = spec }
 M.loaded = {} -- 已加载的插件标记   { [name] = true }
 M.disabled = {} -- 禁用插件名单       { [name] = true }
-M.triggers = {} -- 懒加载触发器       { [name] = { augroup, cmd, keys } }
+M.triggers = {} -- 懒加载触发器       { [name] = { augroup, cmds } }
 M.is_building = {} -- 构建中状态         { [name] = true }
 
 -- ═══════════════════════════
@@ -36,7 +36,7 @@ local plugins = {
         build = ":lua local ok, err = require('blink.cmp').build():pwait(); if not ok then error(err) end",
         deps = { "saghen/blink.lib", "rafamadriz/friendly-snippets" },
     },
-    { "folke/todo-comments.nvim", name = "todo-comments", event = "BufReadPost", deps = { "nvim-lua/plenary.nvim" } },
+    { "folke/todo-comments.nvim", name = "todo-comments", deps = { "nvim-lua/plenary.nvim" } },
     { "MeanderingProgrammer/render-markdown.nvim", ft = { "markdown" } },
     { "folke/trouble.nvim", cmd = "Trouble" },
     { "mikavilpas/yazi.nvim", name = "yazi", cmd = "Yazi", deps = { "nvim-lua/plenary.nvim" } },
@@ -75,7 +75,7 @@ local function is_lazy(spec)
     if spec.lazy == false then
         return false
     end
-    return spec.lazy == true or spec.event ~= nil or spec.ft ~= nil or spec.cmd ~= nil or spec.keys ~= nil
+    return spec.lazy == true or spec.event ~= nil or spec.ft ~= nil or spec.cmd ~= nil
 end
 
 -- 获取磁盘根目录
@@ -231,7 +231,7 @@ local function setup_lazy(name, spec)
     local group = vim.api.nvim_create_augroup("lazy_" .. name, { clear = true })
 
     -- 记录触发器信息
-    local info = { augroup = group, cmds = {}, keys = {} }
+    local info = { augroup = group, cmds = {} }
     M.triggers[name] = info
     local function trigger()
         M.load(name)
@@ -288,45 +288,6 @@ local function setup_lazy(name, spec)
         end
     end
 
-    -- 按键触发 (keys)
-    if spec.keys then
-        local keys_list
-        if type(spec.keys) == "string" then
-            keys_list = { { spec.keys } }
-        elseif type(spec.keys[1]) == "string" then
-            keys_list = {}
-            for _, k in ipairs(spec.keys) do
-                table.insert(keys_list, { k })
-            end
-        else
-            keys_list = spec.keys
-        end
-
-        for _, ks in ipairs(keys_list) do
-            local lhs = ks[1]
-            local modes = ks.mode or "n"
-            if type(modes) == "string" then
-                modes = { modes }
-            end
-            local opts = {
-                desc = ks.desc or ("Lazy: " .. name),
-                silent = true,
-            }
-
-            for _, mode in ipairs(modes) do
-                table.insert(info.keys, { mode = mode, lhs = lhs }) -- 记录
-                vim.keymap.set(mode, lhs, function()
-                    -- 删除懒加载占位键映射
-                    pcall(vim.keymap.del, mode, lhs)
-                    -- 同步加载插件
-                    M.load(name)
-                    -- 回放按键，触发插件自身的键映射
-                    local feed = vim.api.nvim_replace_termcodes(lhs, true, false, true)
-                    vim.api.nvim_feedkeys(feed, "m", false)
-                end, opts)
-            end
-        end
-    end
 end
 
 -- 懒加载触发器清理
@@ -344,11 +305,6 @@ local function cleanup_triggers(name)
     -- 清理占位 user command
     for _, cmd in ipairs(info.cmds or {}) do
         pcall(vim.api.nvim_del_user_command, cmd)
-    end
-
-    -- 清理占位 keymap
-    for _, k in ipairs(info.keys or {}) do
-        pcall(vim.keymap.del, k.mode, k.lhs)
     end
 
     M.triggers[name] = nil
@@ -389,10 +345,12 @@ function M.load_config(name)
     end
 
     -- 不存在配置文件
-    if spec.opts == nil and spec.setup ~= true then
+    if spec.setup ~= true then
         return true
     end
-    if not ok then
+    local plugin_ok
+    plugin_ok, mod = pcall(require, name)
+    if not plugin_ok then
         vim.notify("[] require " .. name .. " failed: " .. tostring(mod), vim.log.levels.ERROR)
         return false
     end
@@ -437,8 +395,8 @@ function M.load(name)
     local ok, err = pcall(vim.cmd.packadd, name)
     if not ok then
         local check = pcall(vim.pack.add, {
-            { src = resolve_src(spec.src), name = name, version = spec.version, subdir = spec.subdir },
-        }, { confirm = false })
+            { src = resolve_src(spec.src), name = name },
+        }, { confirm = false, load = true })
         if not check then
             vim.notify("[] require " .. name .. " failed: " .. tostring(err), vim.log.levels.ERROR)
             return
@@ -453,36 +411,6 @@ function M.load(name)
         return
     end
     M.loaded[name] = true
-end
-
--- 扫描磁盘，删除不在 specs 也不在 disabled 中的孤儿插件
-function M.sync()
-    local protected = {}
-    for n in pairs(M.specs) do
-        protected[n] = true
-    end
-    for _, spec in pairs(M.specs) do
-        if spec.deps then
-            local deps = type(spec.deps) == "table" and spec.deps or { spec.deps }
-            for _, dep in ipairs(deps) do
-                if type(dep) == "string" then
-                    protected[plugin_name({ src = dep })] = true
-                end
-            end
-        end
-    end
-    local orphans = {}
-    for _, p in ipairs(vim.pack.get()) do
-        local n = p.spec.name
-        if not protected[n] and not p.active then
-            table.insert(orphans, n)
-        end
-    end
-    if #orphans > 0 then
-        vim.schedule(function()
-            vim.pack.del(orphans)
-        end)
-    end
 end
 
 -- ═══════════════════════════
@@ -532,8 +460,6 @@ local function collect_specs(specs)
         table.insert(list, {
             src = resolve_src(src),
             name = name,
-            version = spec and spec.version or nil,
-            subdir = spec and spec.subdir or nil,
         })
     end
     for _, spec in ipairs(specs) do
@@ -583,8 +509,6 @@ function M.setup(specs, opts)
     for _, spec in ipairs(specs) do
         M.add(spec)
     end
-
-    M.sync()
 end
 
 -- 获取已加载插件名列表
@@ -596,10 +520,6 @@ function M.list_loaded()
     table.sort(names)
     return names
 end
-
--- ═══════════════════════════
--- 公开 API
--- ═══════════════════════════
 
 -- Tab 补全返回匹配前缀的已注册插件名
 local function complete_plugins(arg_lead)

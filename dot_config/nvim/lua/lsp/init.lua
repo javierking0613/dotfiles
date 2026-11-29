@@ -9,7 +9,7 @@ local M = {}
 --   · 工具安装       -> mason（mason-registry API）
 -- 每种语言在 lua/lsp/<lang>.lua 中定义，此处统一聚合。
 -- ═══════════════════════════════════════════════════════════
-local mason_bin = vim.fn.expand("~/.local/share/nvim/mason/bin")
+local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
 if vim.fn.isdirectory(mason_bin) == 1 then
     vim.env.PATH = mason_bin .. ":" .. vim.env.PATH
 end
