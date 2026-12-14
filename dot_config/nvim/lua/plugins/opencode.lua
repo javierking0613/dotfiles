@@ -12,34 +12,7 @@ vim.g.opencode_opts = {
     },
 }
 
-local map = vim.keymap.set
-
--- OpenCode 读取磁盘文件，提问前先保存当前缓冲区
-local function save()
-    if vim.bo.modified and vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) ~= "" then
-        vim.cmd.update()
-    end
-end
-
-map({ "n", "x" }, "<leader>oa", function()
-    save()
-    require("opencode").ask("@this: ")
-end, { desc = "提问 OpenCode" })
-
-map({ "n", "x" }, "<leader>os", function()
-    save()
-    require("opencode").select()
-end, { desc = "选择 OpenCode 操作" })
-
-map({ "n", "x" }, "<leader>oo", function()
-    save()
-    return require("opencode").operator("@this")
-end, { expr = true, desc = "发送范围到 OpenCode" })
-
--- 终端模式不要用 <leader>，否则会给终端输入带来延迟
-map({ "n", "t" }, "<C-.>", function()
-    require("snacks.terminal").toggle("opencode", terminal_opts)
-end, { desc = "切换 OpenCode 终端" })
+-- 按键统一注册在 lua/config/keymap.lua
 
 -- OpenCode 开始执行时自动显示终端
 vim.api.nvim_create_autocmd("User", {

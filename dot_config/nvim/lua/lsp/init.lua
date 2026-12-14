@@ -34,19 +34,28 @@ vim.diagnostic.config({
 
 -- ─────────────────────────────────────────────
 -- 格式化键映射 + 保存时格式化
--- 格式化统一交由 efm 承载（原生服务的格式化被过滤掉，避免冲突）
+-- 命令行 formatter 经 efm 承载；Lua 由 lua_ls 自身格式化
 -- ─────────────────────────────────────────────
+local function is_formatter(client)
+    return client.name == "efm" or client.name == "lua_ls"
+end
+
 local function format(bufnr)
-    -- 守卫：仅当 efm 已附加到当前缓冲区时才格式化（避免在非代码缓冲区报错）
-    local has_efm = vim.lsp.get_clients({ bufnr = bufnr, name = "efm" })
-    if #has_efm == 0 then
+    -- 守卫：仅当已附加可用的格式化客户端时才格式化（避免在非代码缓冲区报错）
+    local clients = vim.lsp.get_clients({ bufnr = bufnr })
+    local has_formatter = false
+    for _, client in ipairs(clients) do
+        if is_formatter(client) then
+            has_formatter = true
+            break
+        end
+    end
+    if not has_formatter then
         return
     end
     vim.lsp.buf.format({
         bufnr = bufnr,
-        filter = function(client)
-            return client.name == "efm"
-        end,
+        filter = is_formatter,
         timeout_ms = 3000,
     })
 end
@@ -60,7 +69,7 @@ vim.api.nvim_create_autocmd("BufWritePre", {
     callback = function(ev)
         format(ev.buf)
     end,
-    desc = "保存时经 efm 格式化",
+    desc = "保存时格式化",
 })
 
 -- ═══════════════════════════════════════════════════════════

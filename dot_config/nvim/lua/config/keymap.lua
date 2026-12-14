@@ -108,3 +108,23 @@ end, { desc = "Flash 远程操作" })
 map({ "o", "x" }, "R", function()
     require("flash").treesitter_search()
 end, { desc = "Flash Treesitter 搜索" })
+
+-- OpenCode (opencode.nvim)
+local opencode_terminal = { win = { position = "right", enter = false } }
+
+map({ "n", "x" }, "<leader>oa", function()
+    require("config.functions").save()
+    require("opencode").ask("@this: ")
+end, { desc = "提问 OpenCode" })
+map({ "n", "x" }, "<leader>os", function()
+    require("config.functions").save()
+    require("opencode").select()
+end, { desc = "选择 OpenCode 操作" })
+map({ "n", "x" }, "<leader>oo", function()
+    require("config.functions").save()
+    return require("opencode").operator("@this")
+end, { expr = true, desc = "发送范围到 OpenCode" })
+-- 终端模式不要用 <leader>，否则会给终端输入带来延迟
+map({ "n", "t" }, "<C-.>", function()
+    require("snacks.terminal").toggle("opencode", opencode_terminal)
+end, { desc = "切换 OpenCode 终端" })
