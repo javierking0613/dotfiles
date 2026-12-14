@@ -27,7 +27,7 @@ require("snacks").setup({
                     action = ":lua Snacks.dashboard.pick('files', {cwd = vim.fn.stdpath('config')})",
                 },
                 { icon = "󰏖 ", key = "p", desc = "插件状态", action = ":PackStatus" },
-                { icon = "󰚰 ", key = "u", desc = "更新插件", action = ":PackUpdate" },
+                { icon = "󰚰 ", key = "u", desc = "更新插件", action = ":packupdate" },
                 { icon = " ", key = "q", desc = "退出", action = ":qa" },
             },
             header = [[

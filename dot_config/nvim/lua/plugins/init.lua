@@ -9,6 +9,7 @@ M.loaded = {} -- 已加载的插件标记   { [name] = true }
 M.disabled = {} -- 禁用插件名单       { [name] = true }
 M.triggers = {} -- 懒加载触发器       { [name] = { augroup, cmds } }
 M.is_building = {} -- 构建中状态         { [name] = true }
+M.builds = {} -- 构建命令表         { [name] = build }
 
 -- ═══════════════════════════
 -- 插件列表
@@ -40,6 +41,8 @@ local plugins = {
     { "MeanderingProgrammer/render-markdown.nvim", ft = { "markdown" } },
     { "folke/trouble.nvim", cmd = "Trouble" },
     { "mikavilpas/yazi.nvim", name = "yazi", cmd = "Yazi", deps = { "nvim-lua/plenary.nvim" } },
+    { "nickjvandyke/opencode.nvim", name = "opencode" },
+    { "folke/flash.nvim", name = "flash" },
 }
 
 -- ═══════════════════════════
@@ -78,149 +81,97 @@ local function is_lazy(spec)
     return spec.lazy == true or spec.event ~= nil or spec.ft ~= nil or spec.cmd ~= nil
 end
 
--- 获取磁盘根目录
-local function get_root(name)
-    local pack_dir = vim.fn.stdpath("data") .. "/site/pack"
-    for _, type_dir in ipairs({ "start", "opt" }) do
-        local paths = vim.fn.expand(pack_dir .. "/*/" .. type_dir .. "/" .. name, false, true)
-        if type(paths) == "table" and paths[1] and vim.fn.isdirectory(paths[1]) == 1 then
-            return paths[1]
-        end
-    end
-    return nil
+-- 获取插件磁盘路径（vim.pack 为唯一来源）
+local function get_path(name)
+    local ok, res = pcall(vim.pack.get, { name }, { info = false })
+    return ok and res and res[1] and res[1].path or nil
 end
 
 -- ═══════════════════════════
 -- 构建系统
 -- ═══════════════════════════
 
--- 执行构建命令
-local function run_build(name, build_cmd)
-    if not build_cmd or M.is_building[name] then
-        return
-    end
-    local path = get_root(name)
-    if not path then
-        return
-    end
-    local stamp = path .. "/.build_done"
-    local failed_stamp = path .. "/.build_failed"
-    M.is_building[name] = true
-
-    local is_vim_cmd = false
-    local vim_cmd_str = ""
-
-    if type(build_cmd) == "string" and build_cmd:sub(1, 1) == ":" then
-        is_vim_cmd = true
-        vim_cmd_str = build_cmd:sub(2)
-    elseif type(build_cmd) == "table" and type(build_cmd[1]) == "string" and build_cmd[1]:sub(1, 1) == ":" then
-        is_vim_cmd = true
-        vim_cmd_str = table.concat(build_cmd, " ")
-    end
-
-    if is_vim_cmd then
-        vim.schedule(function()
-            vim.notify("Running " .. name .. " setup command...", vim.log.levels.INFO)
-            pcall(vim.cmd.packadd, name)
-            local ok, err = pcall(vim.cmd, vim_cmd_str)
-            M.is_building[name] = false
-            if ok then
-                os.remove(failed_stamp)
-                local f = io.open(stamp, "w")
-                if f then
-                    f:close()
-                end
-                vim.notify("[]" .. name .. " setup success.", vim.log.levels.INFO)
-            else
-                local f = io.open(failed_stamp, "w")
-                if f then
-                    f:close()
-                end
-                vim.notify("[]" .. name .. " setup failed: " .. tostring(err), vim.log.levels.ERROR)
-            end
-        end)
-    else
-        local final_cmd = {}
-        if type(build_cmd) == "string" then
-            for word in build_cmd:gmatch("%S+") do
-                table.insert(final_cmd, word)
-            end
-        else
-            final_cmd = build_cmd
-        end
-        vim.schedule(function()
-            vim.notify("Building " .. name .. " (Background)...", vim.log.levels.INFO)
-        end)
-        vim.system(final_cmd, { cwd = path }, function(out)
-            M.is_building[name] = false
-            if out.code == 0 then
-                os.remove(failed_stamp)
-                local f = io.open(stamp, "w")
-                if f then
-                    f:close()
-                end
-                vim.schedule(function()
-                    vim.notify("[]" .. name .. " build success.", vim.log.levels.INFO)
-                end)
-            else
-                vim.schedule(function()
-                    local f = io.open(failed_stamp, "w")
-                    if f then
-                        f:close()
-                    end
-                    vim.notify(
-                        "[]" .. name .. " build failed:\n" .. (out.stderr or "Unknown Error"),
-                        vim.log.levels.ERROR
-                    )
-                end)
-            end
-        end)
+local function write_stamp(path)
+    local f = io.open(path, "w")
+    if f then
+        f:close()
     end
 end
 
--- 健康检查
--- 已构建(.build_done)或构建失败(.build_failed)均跳过，避免每次启动重试
+-- 构建结果落盘：成功写 .build_done，失败写 .build_failed，避免每次启动重试
+local function finish_build(name, path, ok, err)
+    M.is_building[name] = false
+    if ok then
+        os.remove(path .. "/.build_failed")
+        write_stamp(path .. "/.build_done")
+        vim.notify("[]" .. name .. " build success.", vim.log.levels.INFO)
+    else
+        write_stamp(path .. "/.build_failed")
+        vim.notify("[]" .. name .. " build failed:\n" .. tostring(err), vim.log.levels.ERROR)
+    end
+end
+
+-- 执行构建命令：以 ":" 开头为 Vim 命令，否则为 shell 命令（cwd = 插件目录）
+local function run_build(name, path, build_cmd)
+    if not build_cmd or not path or M.is_building[name] then
+        return
+    end
+    M.is_building[name] = true
+
+    local is_table = type(build_cmd) == "table"
+    local first = is_table and build_cmd[1] or build_cmd
+    local is_vim_cmd = type(first) == "string" and first:sub(1, 1) == ":"
+
+    if is_vim_cmd then
+        local vim_cmd = is_table and table.concat(build_cmd, " ") or build_cmd
+        vim.schedule(function()
+            vim.notify("Running " .. name .. " build command...", vim.log.levels.INFO)
+            pcall(vim.cmd.packadd, name)
+            local ok, err = pcall(vim.cmd, vim_cmd:sub(2))
+            finish_build(name, path, ok, err)
+        end)
+        return
+    end
+
+    -- 字符串按空白切分；表格原样作为 argv，保留含空格的参数
+    local argv = is_table and build_cmd or vim.split(build_cmd, "%s+", { trimempty = true })
+    vim.notify("Building " .. name .. " (Background)...", vim.log.levels.INFO)
+    vim.system(argv, { cwd = path }, function(out)
+        vim.schedule(function()
+            finish_build(name, path, out.code == 0, out.stderr or "Unknown Error")
+        end)
+    end)
+end
+
+-- 健康检查：已构建或已失败均跳过，避免每次启动重试
 local function check_health(name, build_cmd)
     if not build_cmd then
         return
     end
-    local path = get_root(name)
+    local path = get_path(name)
     if not path then
         return
     end
-    if vim.fn.filereadable(path .. "/.build_done") == 1 then
+    if vim.fn.filereadable(path .. "/.build_done") == 1 or vim.fn.filereadable(path .. "/.build_failed") == 1 then
         return
     end
-    if vim.fn.filereadable(path .. "/.build_failed") == 1 then
-        return
-    end
-    run_build(name, build_cmd)
+    run_build(name, path, build_cmd)
 end
 
---- 注册 PackChanged 监听器 (安装/更新后自动重建)
--- 使用独立 augroup，重复加载时 clear 避免监听器堆积
-local function setup_build_listener(name, build_cmd)
-    if not build_cmd then
-        return
-    end
-    if not M.build_augroup then
-        M.build_augroup = vim.api.nvim_create_augroup("pack_build_listener", { clear = true })
-    end
-    vim.api.nvim_create_autocmd("PackChanged", {
-        group = M.build_augroup,
-        callback = function(ev)
-            if
-                ev.data.spec
-                and ev.data.spec.name == name
-                and (ev.data.kind == "update" or ev.data.kind == "install")
-            then
-                os.remove(ev.data.path .. "/.build_done")
-                os.remove(ev.data.path .. "/.build_failed")
-                run_build(name, build_cmd)
-            end
-        end,
-    })
-end
+-- 单一 PackChanged 监听器：安装/更新后按 M.builds 重建
+-- 必须先于 vim.pack.add 注册，才能响应首次安装
+vim.api.nvim_create_autocmd("PackChanged", {
+    group = vim.api.nvim_create_augroup("pack_build_listener", { clear = true }),
+    callback = function(ev)
+        local data = ev.data
+        local build_cmd = data.spec and M.builds[data.spec.name]
+        if build_cmd and (data.kind == "update" or data.kind == "install") then
+            os.remove(data.path .. "/.build_done")
+            os.remove(data.path .. "/.build_failed")
+            run_build(data.spec.name, data.path, build_cmd)
+        end
+    end,
+})
 
 -- ═══════════════════════════
 -- 懒加载触发器管理
@@ -287,7 +238,6 @@ local function setup_lazy(name, spec)
             })
         end
     end
-
 end
 
 -- 懒加载触发器清理
@@ -391,16 +341,11 @@ function M.load(name)
     -- 清理触发器
     cleanup_triggers(name)
 
-    -- 挂载插件
+    -- 挂载插件（全部插件已在 M.setup 中由 vim.pack.add 安装）
     local ok, err = pcall(vim.cmd.packadd, name)
     if not ok then
-        local check = pcall(vim.pack.add, {
-            { src = resolve_src(spec.src), name = name },
-        }, { confirm = false, load = true })
-        if not check then
-            vim.notify("[] require " .. name .. " failed: " .. tostring(err), vim.log.levels.ERROR)
-            return
-        end
+        vim.notify("[] packadd " .. name .. " failed: " .. tostring(err), vim.log.levels.ERROR)
+        return
     end
 
     -- 构建检查
@@ -435,9 +380,9 @@ function M.add(spec)
 
     M.specs[name] = spec
 
-    -- 注册构建监听
+    -- 登记构建命令（由全局 PackChanged 监听器使用）
     if spec.build then
-        setup_build_listener(name, spec.build)
+        M.builds[name] = spec.build
     end
 
     -- 是否懒加载
@@ -496,16 +441,20 @@ function M.setup(specs, opts)
         spec.name = plugin_name(spec)
     end
 
-    -- 批量注册：一次性装好全部插件（含依赖），只登记不加载
-    vim.api.nvim_create_autocmd("VimEnter", {
-        group = vim.api.nvim_create_augroup("PackBatchInstall", { clear = true }),
-        once = true,
-        callback = function()
-            vim.pack.add(collect_specs(specs), { load = false, confirm = false })
-        end,
-    })
+    -- 先登记构建命令，保证首次安装触发的 PackChanged 能找到它
+    for _, spec in ipairs(specs) do
+        if spec.build and spec.enabled ~= false and not M.disabled[spec.name] then
+            M.builds[spec.name] = spec.build
+        end
+    end
 
-    -- 逐个注册规格（此处只会登记触发器/构建监听，不再触发安装）
+    -- 批量注册：一次性装好全部插件（含依赖），只登记不加载
+    local to_add = vim.tbl_filter(function(spec)
+        return spec.enabled ~= false and not M.disabled[spec.name]
+    end, specs)
+    vim.pack.add(collect_specs(to_add), { load = false, confirm = false })
+
+    -- 逐个注册规格（此处只登记触发器/加载非懒加载插件，不再触发安装）
     for _, spec in ipairs(specs) do
         M.add(spec)
     end
@@ -521,44 +470,10 @@ function M.list_loaded()
     return names
 end
 
--- Tab 补全返回匹配前缀的已注册插件名
-local function complete_plugins(arg_lead)
-    local names = {}
-    for name in pairs(M.specs) do
-        if name:lower():find(arg_lead:lower(), 1, true) == 1 then
-            table.insert(names, name)
-        end
-    end
-    table.sort(names)
-    return names
-end
-
--- :PackUpdate 更新插件
-pcall(vim.api.nvim_del_user_command, "PackUpdate") -- 重复加载时先删除，保证幂等
-vim.api.nvim_create_user_command("PackUpdate", function(opts)
-    local targets = #opts.fargs > 0 and opts.fargs or nil
-    vim.notify(
-        "Checking updates for: " .. (targets and table.concat(targets, ", ") or "all plugins") .. "...",
-        vim.log.levels.INFO
-    )
-    vim.pack.update(targets, {
-        force = opts.bang,
-    })
-end, {
-    nargs = "*",
-    bang = true,
-    complete = complete_plugins,
-    desc = "Update plugins (use ! to skip confirmation)",
-})
-
--- :PackStatus 插件状态
+-- :PackStatus 插件状态（只读）；更新/清理/健康检查请用内置命令：
+--   :packupdate [++offline] [name]  :packdel ++all  :checkhealth vim.pack
 pcall(vim.api.nvim_del_user_command, "PackStatus") -- 重复加载时先删除，保证幂等
-vim.api.nvim_create_user_command("PackStatus", function(opts)
-    if #opts.fargs > 0 or opts.bang then
-        vim.pack.update(#opts.fargs > 0 and opts.fargs or nil, { offline = true })
-        return
-    end
-
+vim.api.nvim_create_user_command("PackStatus", function()
     local loaded = M.list_loaded()
     local pending = {}
     for name in pairs(M.specs) do
@@ -567,43 +482,25 @@ vim.api.nvim_create_user_command("PackStatus", function(opts)
         end
     end
     table.sort(pending)
+    local disabled = vim.tbl_keys(M.disabled)
+    table.sort(disabled)
 
-    local lines = {
-        string.format("╭── 插件状态 (%d loaded / %d pending) ──", #loaded, #pending),
-        "│",
-        "├─ [] 已加载:",
-    }
-    for _, n in ipairs(loaded) do
-        lines[#lines + 1] = "│    " .. n
+    local lines = { string.format("插件状态 (%d loaded / %d pending)", #loaded, #pending) }
+    local function section(title, names)
+        lines[#lines + 1] = title
+        for _, n in ipairs(names) do
+            lines[#lines + 1] = "    " .. n
+        end
+        if #names == 0 then
+            lines[#lines + 1] = "    (无)"
+        end
     end
-    table.insert(lines, "├─ [*] 待加载 (懒加载):")
-    for _, n in ipairs(pending) do
-        lines[#lines + 1] = "│    " .. n
-    end
-    table.insert(lines, "├─ [/] 已禁用:")
-    local has_disabled = false
-    for name in pairs(M.disabled) do
-        lines[#lines + 1] = "│    " .. name
-        has_disabled = true
-    end
-    if not has_disabled then
-        lines[#lines + 1] = "│    (无)"
-    end
-    table.insert(lines, "╰─")
+    section("已加载:", loaded)
+    section("待加载 (懒加载/失败):", pending)
+    section("已禁用:", disabled)
 
-    vim.api.nvim_echo(
-        vim.tbl_map(function(l)
-            return { l .. "\n", "Normal" }
-        end, lines),
-        true,
-        {}
-    )
-end, {
-    nargs = "*",
-    bang = true,
-    complete = complete_plugins,
-    desc = "Show plugin status (use ! for version review UI)",
-})
+    vim.api.nvim_echo({ { table.concat(lines, "\n") } }, true, {})
+end, { bar = true, desc = "Show plugin load status (update: :packupdate)" })
 
 M.setup(plugins)
 return M

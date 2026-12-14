@@ -27,6 +27,8 @@ opt.mouse = "a" -- 启用鼠标
 opt.undofile = true -- 持久化撤销历史
 opt.confirm = true -- 未保存弹窗
 opt.jumpoptions = "view" -- 跳转后保留视图
+opt.autoread = true -- 即时重载
+opt.switchbuf = "usetab" -- 跨标签页查询窗口
 
 -- 缩进
 opt.tabstop = 4

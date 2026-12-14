@@ -11,10 +11,6 @@ map("n", "<leader>q", function()
 end, { desc = "智能关闭缓冲区" })
 
 -- 窗口操作
-map("n", "<C-h>", "<C-w>h", { desc = "向左移动焦点" })
-map("n", "<C-j>", "<C-w>j", { desc = "向下移动焦点" })
-map("n", "<C-k>", "<C-w>k", { desc = "向上移动焦点" })
-map("n", "<C-l>", "<C-w>l", { desc = "向右移动焦点" })
 map("n", "<leader>sv", "<C-w>v", { desc = "垂直分割窗口" })
 map("n", "<leader>ss", "<C-w>s", { desc = "水平分割窗口" })
 map("n", "<leader>se", "<C-w>=", { desc = "等分窗口" })

@@ -5,7 +5,7 @@ local augroup = vim.api.nvim_create_augroup("ConfigAutocmds", { clear = true })
 autocmd("TextYankPost", {
     group = augroup,
     callback = function()
-        vim.hl.on_yank({ timeout = 200 })
+        vim.hl.hl_op({ timeout = 200 })
     end,
     desc = "复制高亮",
 })
@@ -28,7 +28,7 @@ autocmd("BufWritePre", {
         end
         local dir = vim.fn.fnamemodify(args.file, ":p:h")
         if vim.fn.isdirectory(dir) == 0 then
-            vim.fn.mkdir(dir, "p")
+            vim.fs.mkdir(dir, { parents = true })
         end
     end,
     desc = "自动创建父目录",

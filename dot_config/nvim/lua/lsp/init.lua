@@ -82,6 +82,9 @@ local efm_languages = {}
 -- 所需 mason 包名集合（用于自动安装与人工核对）
 local required_packages = { ["efm"] = true } -- efm 由本入口统一注册
 
+-- 显式声明位置编码（全部 server 共用，只设置一次）
+vim.lsp.config("*", { position_encoding = "utf-16" })
+
 for _, mod_name in ipairs(lang_modules) do
     local mod = require(mod_name)
 
