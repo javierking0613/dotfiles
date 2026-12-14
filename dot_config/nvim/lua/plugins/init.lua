@@ -39,7 +39,7 @@ local plugins = {
     },
     { "folke/todo-comments.nvim", name = "todo-comments", deps = { "nvim-lua/plenary.nvim" } },
     { "MeanderingProgrammer/render-markdown.nvim", ft = { "markdown" } },
-    { "folke/trouble.nvim", cmd = "Trouble" },
+    { "folke/trouble.nvim", cmd = "Trouble", setup = true },
     { "mikavilpas/yazi.nvim", name = "yazi", cmd = "Yazi", deps = { "nvim-lua/plenary.nvim" } },
     { "nickjvandyke/opencode.nvim", name = "opencode" },
     { "folke/flash.nvim", name = "flash" },
@@ -74,11 +74,12 @@ local function plugin_name(spec)
 end
 
 -- 判断是否懒加载
+-- 懒加载由触发器决定：有 event/ft/cmd 即懒加载；lazy=false 可强制立即加载
 local function is_lazy(spec)
     if spec.lazy == false then
         return false
     end
-    return spec.lazy == true or spec.event ~= nil or spec.ft ~= nil or spec.cmd ~= nil
+    return spec.event ~= nil or spec.ft ~= nil or spec.cmd ~= nil
 end
 
 -- 获取插件磁盘路径（vim.pack 为唯一来源）
@@ -282,7 +283,7 @@ function M.load_config(name)
             conf_ok = pcall(mod, name)
         elseif type(mod) == "table" then
             if type(mod.setup) == "function" then
-                conf_ok = pcall(mod.setup, mod.opts)
+                conf_ok = pcall(mod.setup, type(mod.opts) == "table" and mod.opts or nil)
             elseif type(mod.config) == "function" then
                 conf_ok = pcall(mod.config, name, mod.opts or {})
             end
@@ -298,14 +299,32 @@ function M.load_config(name)
     if spec.setup ~= true then
         return true
     end
-    local plugin_ok
-    plugin_ok, mod = pcall(require, name)
+    -- 模块名解析：显式 module > 仓库名去掉 .nvim > 仓库名，逐个探测
+    local candidates = {}
+    if spec.module then
+        table.insert(candidates, spec.module)
+    end
+    local stripped = name:gsub("%.nvim$", "")
+    if stripped ~= name then
+        table.insert(candidates, stripped)
+    end
+    table.insert(candidates, name)
+
+    local plugin_ok, last_err = false, nil
+    for _, cand in ipairs(candidates) do
+        local ok, m = pcall(require, cand)
+        if ok then
+            plugin_ok, mod = true, m
+            break
+        end
+        last_err = last_err or m
+    end
     if not plugin_ok then
-        vim.notify("[] require " .. name .. " failed: " .. tostring(mod), vim.log.levels.ERROR)
+        vim.notify("[nvim] require " .. name .. " failed: " .. tostring(last_err), vim.log.levels.ERROR)
         return false
     end
     if type(mod.setup) == "function" then
-        local s_ok = pcall(mod.setup, mod.opts)
+        local s_ok = pcall(mod.setup, type(mod.opts) == "table" and mod.opts or nil)
         if not s_ok then
             vim.notify("[] run " .. name .. ".setup failed", vim.log.levels.ERROR)
             return false
@@ -389,6 +408,9 @@ function M.add(spec)
     if is_lazy(spec) then
         setup_lazy(name, spec)
     else
+        if spec.lazy == true and spec.event == nil and spec.ft == nil and spec.cmd == nil then
+            vim.notify("[nvim] " .. name .. " 声明了 lazy=true 但没有任何触发器，已改为立即加载", vim.log.levels.WARN)
+        end
         M.load(name)
     end
 end
