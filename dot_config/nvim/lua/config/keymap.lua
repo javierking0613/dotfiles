@@ -93,3 +93,20 @@ map("n", "<leader>lt", "<cmd>Trouble diagnostics toggle<CR>", { desc = "打开�
 -- 代码注释
 map("n", "<C-_>", "gcc", { remap = true, desc = "注释当前行" })
 map("x", "<C-_>", "gc", { remap = true, desc = "注释选中块" })
+
+-- Flash 跳转
+map({ "n", "x", "o" }, "f", function()
+    require("flash").jump()
+end, { desc = "Flash 跳转" })
+map({ "n", "x", "o" }, "S", function()
+    require("flash").treesitter()
+end, { desc = "Flash Treesitter 选择" })
+map("o", "r", function()
+    require("flash").remote()
+end, { desc = "Flash 远程操作" })
+map("x", "<leader>fr", function()
+    require("flash").remote()
+end, { desc = "Flash 远程操作" })
+map({ "o", "x" }, "R", function()
+    require("flash").treesitter_search()
+end, { desc = "Flash Treesitter 搜索" })
