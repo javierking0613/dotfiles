@@ -1,0 +1,45 @@
+# Noctalia 电源/会话面板（Session Panel）配置 —— 独立文件
+# 部署位置：~/.config/noctalia/session.toml
+#
+# 加载顺序：Noctalia 按文件名顺序合并 ~/.config/noctalia/ 下所有 *.toml
+# （bar.toml → config.toml → session.toml），本文件排序在后，同名键覆盖 config.toml。
+
+# ── 显示模式：悬浮 + 屏幕居中 ──────────────────────────────────────
+[shell.panel]
+session_placement = "floating" # floating = 悬浮独立浮层；attached = 吸附 bar（默认）
+session_position = "center"    # 仅 floating 生效：屏幕居中
+
+# ── 面板布局：5 列网格，隐藏快捷键角标 ────────────────────────────
+[shell.session]
+grid = true            # 网格布局（false = 单行放不下才换行）
+grid_columns = 5       # 每行按钮数，允许 1–5
+show_shortcuts = false # 不显示每个按钮右上角的快捷键提示
+
+# ── 条目（按序）：锁定 · 注销 · 锁定并挂起 · 重启 · 关机 ────────────
+# shortcut = 面板打开时的触发键（角标已隐藏，按键仍有效）。
+
+[[shell.session.actions]]
+action = "command"
+label = "锁定"
+glyph = "lock"
+command = "pidof hyprlock || hyprlock"
+shortcut = "1"
+
+[[shell.session.actions]]
+action = "logout"
+shortcut = "2"
+
+[[shell.session.actions]]
+action = "command"
+label = "锁定并挂起"
+glyph = "suspend"
+command = "systemctl suspend; pidof hyprlock || hyprlock"
+shortcut = "3"
+
+[[shell.session.actions]]
+action = "reboot"
+shortcut = "4"
+
+[[shell.session.actions]]
+action = "shutdown"
+shortcut = "5"

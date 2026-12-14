@@ -1,0 +1,43 @@
+# Noctalia idle 服务 —— 空闲渐暗 + 熄屏（改为纯原生实现，不再使用 brightness_fade.sh）
+#
+# 为什么去掉脚本（2026-09-23 实机观感排查结论）：
+#   原配置同时挂着两套"变暗"机制 —— Noctalia 原生 pre-action 遮罩淡入（全屏黑 tint，渐显结束
+#   后遮罩立即销毁=亮度瞬间复原）+ 脚本调背光。于是看到"渐暗 → 突然变亮 → 再缓慢降到 5%"。
+#   （源码 idle_grace_overlay.cpp：渐显完 → destroySurfaces()；idle_manager.cpp:graceFadeComplete
+#    先隐藏遮罩再执行行为。两机制是叠加，不是配置错误。）
+#   现只用原生：让 pre-action 淡入承担"渐暗"并直接接熄屏 —— 语义单一、任何输入即刻取消、无脚本。
+#
+# 计时：ext_idle_notifier_v1 客户端超时（niri 按真实输入活动重置；尊重 idle-inhibit）。
+# 锁屏/挂起仍由 hypridle 负责（300s loginctl lock-session / 1800s suspend）。
+
+[idle]
+behavior_order = ["screen-off", "lock", "lock-and-suspend"]
+
+# 原生 grace 淡入：命中的行为先铺全屏黑遮罩并渐显 N 秒（可穿透；期间有输入 → 取消整个行为，
+# 源码 handleResumed: phase==Fading → cancelActiveGrace(true)），渐显结束才执行动作。
+# 故熄屏时刻 = screen-off.timeout + 本值。
+pre_action_fade_seconds = 30.0
+
+[idle.behavior.screen-off]
+action = "screen_off"
+# 270s 起渐暗 30s，约 300s 熄屏（与 hypridle 的 300s 锁屏同刻）；回机时原生自动点亮，无残留遮罩。
+timeout = 270
+enabled = true
+
+[idle.behavior.lock]
+enabled = false                                   # 锁屏由 hypridle 300s 规则负责
+
+[idle.behavior.lock-and-suspend]
+enabled = false                                   # 挂起由 hypridle 1800s 规则负责
+
+# —— 备选：想保留"持续调到 5% 背光"的旧效果时（原生不支持持续调暗，只能走脚本）——
+# 关键是把 pre_action_fade_seconds 设为 0，否则遮罩会和脚本再次叠加，重现"渐暗→突亮→再暗"：
+#   pre_action_fade_seconds = 0.0
+#   [idle.behavior.dim]
+#   action = "command"
+#   timeout = 150
+#   command = "$HOME/.local/bin/brightness_fade.sh -s 5"
+#   resume_command = "$HOME/.local/bin/brightness_fade.sh -r"
+#   enabled = true
+# 另注：pre_action_fade_seconds 文档释义可解析 0–120（设置面板步进只到 0–30）；
+# 若想要更接近原 150s 起步的超长渐暗，可用 timeout=180 + pre_action_fade_seconds=120。

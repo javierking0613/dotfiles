@@ -1,0 +1,94 @@
+[bar]
+order = ["bar"]
+
+[bar.bar]
+background_opacity = 0.0
+border_width = 0.0
+capsule = true
+capsule_fill = "surface_container"
+capsule_opacity = 0.85
+capsule_radius = 10.0
+contact_shadow = false
+font_weight = 700
+font_family = "LXGW WenKai Mono Screen"
+hover_highlight = true
+layer = "top"
+margin_ends = 10
+margin_edge = 5
+padding = 5
+panel_overlap = 12
+position = "top"
+scale = 1.1
+shadow = false
+thickness = 30
+widget_spacing = 6
+
+start  = ["launcher", "workspaces", "active_window"]
+center = ["clock"]
+end    = ["group:trays", "group:connection", "group:controller", "session"]
+
+[[bar.bar.capsule_group]]
+id = "trays"
+members = ["tray", "aristides/udiskie:status", "notifications", "control-center"]
+fill = "surface_container"
+opacity = 1.0
+radius = 10.0
+padding = 6.0
+
+[[bar.bar.capsule_group]]
+id = "connection"
+members = ["network", "bluetooth"]
+fill = "surface_container"
+opacity = 1.0
+radius = 10.0
+padding = 6.0
+
+[[bar.bar.capsule_group]]
+id = "controller"
+members = ["volume", "brightness", "battery"]
+fill = "surface_container"
+opacity = 1.0
+radius = 10.0
+padding = 6.0
+
+[widget.launcher]
+capsule = true
+capsule_fill = "#bb9af7"
+capsule_foreground = "#1a1b26"
+capsule_radius = 8.0
+capsule_padding = 8.0
+
+[widget.active_window]
+capsule = false
+
+[widget.clock]
+capsule = true
+capsule_fill = "surface_container"
+capsule_radius = 10.0
+color = "#7dcfff"
+format = "{:%H:%M}"
+
+[widget.network]
+color = "#9ece6a"
+show_label = true
+
+[widget.volume]
+color = "#e0af68"
+mute_color = "error"
+show_label = true
+
+[widget.brightness]
+color = "#e0af68"
+show_label = true
+
+[widget.battery]
+color = "#9ece6a"
+warning_color = "error"
+show_label = true
+
+[widget.session]
+capsule = true
+capsule_fill = "#f7768e"
+capsule_foreground = "#1a1b26"
+capsule_radius = 10.0
+capsule_padding = 8.0

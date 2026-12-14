@@ -11,6 +11,11 @@ window-rule {
 }
 
 window-rule {
+    open-fullscreen true
+    match app-id="steam_app_2358720"
+}
+
+window-rule {
     open-floating true
     match app-id=r#"firefox$"# title="^Picture-in-Picture"
     match app-id=r#"firefox$"# title="^画中画"
@@ -40,4 +45,9 @@ layer-rule {
         xray false
         blur true
     }
+}
+
+layer-rule {
+    match namespace="^wallr$"
+    place-within-backdrop true
 }

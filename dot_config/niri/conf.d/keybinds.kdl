@@ -9,7 +9,7 @@ binds {
     Mod+R              { spawn-sh "noctalia msg panel-toggle launcher"; }
     Mod+P              { spawn-sh "noctalia msg panel-toggle session"; }
     Mod+Space          { spawn "fcitx5-remote" "-t"; }
-    Super+Alt+L        { spawn "hyprlock"; }
+    Super+Alt+L        { spawn-sh "pidof hyprlock || hyprlock"; } // 守卫防止连按叠出多实例（niri 拒绝第二把锁会让 hyprlock 卡成幽灵）
 
     // ====== 窗口焦点切换 ======
     Mod+Left        { focus-column-left; }
@@ -148,6 +148,9 @@ binds {
     Mod+Shift+V        { switch-focus-between-floating-and-tiling; }
     Mod+O repeat=false { toggle-overview; }
     Mod+W              { toggle-column-tabbed-display; }
+
+    // ====== 剪贴板历史 (cliphist) ======
+    Mod+Y              { spawn-sh "cliphist list | rofi -dmenu | cliphist decode | wl-copy"; }
 
     // ====== 截图 ======
     Print       { screenshot; }

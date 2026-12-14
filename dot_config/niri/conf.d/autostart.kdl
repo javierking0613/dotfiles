@@ -1,5 +1,4 @@
 spawn-at-startup "noctalia"
 spawn-at-startup "fcitx5"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
-spawn-at-startup "~/Software/bin/wallpaper.sh"
-spawn-at-startup "hypridle"
+spawn-at-startup "~/.local/bin/wallpaper"

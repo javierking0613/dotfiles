@@ -6,7 +6,6 @@ cursor {
 }
 
 environment {
-    LC_MESSAGES "zh_CN.UTF8"
     QT_IM_MODULES "wayland;fcitx"
     SDL_IM_MODULE "fcitx"
     XMODIFIERS "@im=fcitx"
@@ -19,6 +18,8 @@ gestures {
 debug {
     honor-xdg-activation-with-invalid-serial
 }
+
+layout { background-color "transparent"; }
 
 hotkey-overlay { skip-at-startup; }
 prefer-no-csd

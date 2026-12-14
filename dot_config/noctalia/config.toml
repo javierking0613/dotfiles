@@ -1,0 +1,38 @@
+[wallpaper]
+enabled = false
+
+[lockscreen]
+enabled = false
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "TokyoNight"
+pure_black_dark = false
+
+[notification]
+enable_daemon = true
+show_app_name = true
+show_actions = true
+background_opacity = 0.97
+offset_x = 20
+offset_y = 8
+
+[shell]
+font_family = "LXGW WenKai Mono Screen"
+corner_radius_scale = 1.0
+time_format = "{:%H:%M}"
+date_format = "%Y-%m-%d"
+clipboard_enabled = false  # A/B test 2026-08-21: noctalia clipboard service suspected of intermittent copy failures (#3793)
+polkit_agent = false 
+
+[shell.panel]
+transparency_mode = "solid"
+borders = false
+shadow = false
+
+[shell.launcher]
+categories = true
+fetch_exchange_rates = false
+show_icons = true
+sort_by_usage = true

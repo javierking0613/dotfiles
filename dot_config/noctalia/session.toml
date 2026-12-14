@@ -1,0 +1,48 @@
+# Noctalia 电源/会话面板（Session Panel）配置 —— 独立文件（自 session.toml.bak 恢复并调整）
+# 前提：config.toml 里 [lockscreen] enabled = false（用外部 hyprlock，不启用 Noctalia 自带锁屏）。
+# 该开关会令面板过滤掉内置 lock / lock_and_suspend 行（已按已装版本源码
+# session_panel.cpp::effectiveActions() 核实），所以锁定类按钮全部走 action="command" 自建行。
+#
+# resume 后锁屏的中转：hypridle.conf general.after_sleep_cmd
+#   → 面板"锁定并挂起"只负责 suspend；唤醒后由 after_sleep_cmd 点屏并上锁
+#   → 顺序即 suspend → resume → hyprlock，且 hypridle 的 30min 空闲挂起共享同一中转。
+
+# ── 显示模式：悬浮 + 屏幕居中 ──────────────────────────────────────
+[shell.panel]
+session_placement = "floating" # floating = 悬浮独立浮层；attached = 吸附 bar（默认）
+session_position = "center"    # 仅 floating 生效：屏幕居中
+
+# ── 面板布局：5 列网格，隐藏快捷键角标 ────────────────────────────
+[shell.session]
+grid = true            # 网格布局（false = 单行放不下才换行）
+grid_columns = 5       # 每行按钮数，允许 1–5
+show_shortcuts = false # 不显示每个按钮右上角的快捷键提示
+
+# ── 条目（按序）：锁定 · 注销 · 锁定并挂起 · 重启 · 关机 ────────────
+# shortcut = 面板打开时的触发键（角标已隐藏，按键仍有效）。
+
+[[shell.session.actions]]
+action = "command"
+label = "锁定"
+glyph = "lock"
+command = "pidof hyprlock || hyprlock"
+shortcut = "1"
+
+[[shell.session.actions]]
+action = "logout"
+shortcut = "2"
+
+[[shell.session.actions]]
+action = "command"
+label = "锁定并挂起"
+glyph = "suspend"
+command = "systemctl suspend" # 唤醒后的锁屏交给 hypridle after_sleep_cmd 中转（见文件头注释）
+shortcut = "3"
+
+[[shell.session.actions]]
+action = "reboot"
+shortcut = "4"
+
+[[shell.session.actions]]
+action = "shutdown"
+shortcut = "5"
