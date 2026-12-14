@@ -1,0 +1,3 @@
+# rime 输入法数据：体积极大（万象模型 200MB+），且含用户词库，不同步
+.local/share/fcitx5/rime
+.local/share/fcitx5/rime/**
