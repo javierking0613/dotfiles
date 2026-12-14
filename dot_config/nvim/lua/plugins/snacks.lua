@@ -9,7 +9,7 @@ require("snacks").setup({
     quickfile = { enabled = true }, -- 文件查询
     statuscolumn = { enabled = true }, -- 自定义行号列
     input = { enabled = true }, -- 输入框
-    notifier = { enabled = true }, -- 通知框
+    notifier = { enabled = false }, -- 通知框
 
     -- 启动页面
     dashboard = {

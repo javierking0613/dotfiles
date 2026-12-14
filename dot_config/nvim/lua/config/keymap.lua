@@ -24,9 +24,7 @@ map("x", "<leader>d", '"+d', { desc = "剪切到剪贴板" })
 map("n", "<leader>p", '"+p', { desc = "从剪贴板粘贴" })
 map("x", "<leader>p", '"+p', { desc = "从剪贴板粘贴" })
 
--- 智能 Tab: 由 blink.cmp 的 super-tab 预设接管（snippet 接受/前进 + 回退）
--- 避免自定义全局映射与 blink 缓冲级映射冲突
-map("i", "<S-Tab>", "<C-d>", { desc = "反缩进" })
+-- Tab 缩进
 map("x", "<Tab>", ">gv", { desc = "整体缩进" })
 map("x", "<S-Tab>", "<gv", { desc = "整体反缩进" })
 

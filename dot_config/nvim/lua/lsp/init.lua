@@ -85,8 +85,12 @@ local required_packages = { ["efm"] = true } -- efm 由本入口统一注册
 -- 显式声明位置编码（全部 server 共用，只设置一次）
 vim.lsp.config("*", { position_encoding = "utf-16" })
 
-for _, mod_name in ipairs(lang_modules) do
-    local mod = require(mod_name)
+local function register(mod_name)
+    local ok, mod = pcall(require, mod_name)
+    if not ok then
+        vim.notify("[lsp] " .. mod_name .. " 加载失败: " .. tostring(mod), vim.log.levels.ERROR)
+        return
+    end
 
     -- 注册并启用原生 LSP 服务
     for name, cfg in pairs(mod.servers or {}) do
@@ -105,6 +109,10 @@ for _, mod_name in ipairs(lang_modules) do
     for _, pkg in ipairs(mod.packages or {}) do
         required_packages[pkg] = true
     end
+end
+
+for _, mod_name in ipairs(lang_modules) do
+    register(mod_name)
 end
 
 -- ═══════════════════════════════════════════════════════════
