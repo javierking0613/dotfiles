@@ -40,6 +40,7 @@ local plugins = {
     { "folke/todo-comments.nvim", name = "todo-comments", deps = { "nvim-lua/plenary.nvim" }, setup = true },
     { "MeanderingProgrammer/render-markdown.nvim", ft = { "markdown" } },
     { "folke/trouble.nvim", cmd = "Trouble", setup = true },
+    { "nvim-mini/mini.comment", setup = true },
     { "mikavilpas/yazi.nvim", name = "yazi", cmd = "Yazi", deps = { "nvim-lua/plenary.nvim" } },
     { "nickjvandyke/opencode.nvim", name = "opencode" },
     { "folke/flash.nvim", name = "flash" },
