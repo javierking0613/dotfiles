@@ -71,6 +71,7 @@ end, { desc = "切换缓冲区" })
 
 -- LSP 相关
 -- 格式化逻辑统一在 lsp/init.lua，客户端只接受 efm
+map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "清除高亮显示" })
 map("n", "<leader>lf", function()
     require("lsp").format(0)
 end, { silent = true, desc = "格式化当前文件" })
@@ -124,22 +125,45 @@ map("n", "<leader>lt", "<cmd>Trouble diagnostics toggle<CR>", { desc = "打开�
 map("n", "<C-_>", "gcc", { remap = true, desc = "注释当前行" })
 map("x", "<C-_>", "gc", { remap = true, desc = "注释选中块" })
 
--- Flash 跳转
-map({ "n", "x", "o" }, "s", function()
-    require("flash").jump()
-end, { desc = "Flash 跳转" })
-map({ "n", "x", "o" }, "S", function()
-    require("flash").treesitter()
-end, { desc = "Flash Treesitter 选择" })
-map("o", "r", function()
-    require("flash").remote()
-end, { desc = "Flash 远程操作" })
-map("x", "<leader>sr", function()
-    require("flash").remote()
-end, { desc = "Flash 远程操作" })
-map({ "o", "x" }, "R", function()
-    require("flash").treesitter_search()
-end, { desc = "Flash Treesitter 搜索" })
+-- 延迟加载插件的按键：由 plugins/init.lua 注册分发映射，
+-- 首次按键时先加载插件，成功后再执行 action。
+-- 仅支持 n/x/o 模式下的普通函数映射，不使用 expr/remap。
+M.lazy_keys = {
+    flash = {
+        {
+            mode = { "n", "x", "o" },
+            lhs = "s",
+            desc = "Flash 跳转",
+            action = function()
+                require("flash").jump()
+            end,
+        },
+        {
+            mode = { "n", "x", "o" },
+            lhs = "S",
+            desc = "Flash Treesitter 选择",
+            action = function()
+                require("flash").treesitter()
+            end,
+        },
+        {
+            mode = "o",
+            lhs = "r",
+            desc = "Flash 远程操作",
+            action = function()
+                require("flash").remote()
+            end,
+        },
+        {
+            mode = { "o", "x" },
+            lhs = "R",
+            desc = "Flash Treesitter 搜索",
+            action = function()
+                require("flash").treesitter_search()
+            end,
+        },
+    },
+}
 
 -- OpenCode (opencode.nvim)
 local opencode_terminal = { win = { position = "right", enter = false } }
@@ -156,7 +180,6 @@ map({ "n", "x" }, "<leader>oo", function()
     require("config.functions").save()
     return require("opencode").operator("@this")
 end, { expr = true, desc = "发送范围到 OpenCode" })
--- 终端模式不要用 <leader>，否则会给终端输入带来延迟
 map({ "n", "t" }, "<C-.>", function()
     require("snacks.terminal").toggle("opencode", opencode_terminal)
 end, { desc = "切换 OpenCode 终端" })
