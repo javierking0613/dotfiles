@@ -27,7 +27,7 @@ local plugins = {
     { "NStefan002/visual-surround.nvim", name = "visual-surround", setup = true },
     { "mason-org/mason.nvim", name = "mason" },
     { "folke/noice.nvim", name = "noice", deps = { "MunifTanjim/nui.nvim" } },
-    { "lewis6991/gitsigns.nvim", name = "gitsigns", event = "BufReadPost" },
+    { "lewis6991/gitsigns.nvim", name = "gitsigns", event = "BufReadPost", setup = true },
     { "hiphish/rainbow-delimiters.nvim", event = "BufReadPost" },
     { "windwp/nvim-autopairs", event = "InsertEnter", setup = true },
     { "windwp/nvim-ts-autotag", ft = { "html", "javascript", "typescript", "vue", "xml" }, setup = true },
@@ -409,7 +409,10 @@ function M.add(spec)
         setup_lazy(name, spec)
     else
         if spec.lazy == true and spec.event == nil and spec.ft == nil and spec.cmd == nil then
-            vim.notify("[nvim] " .. name .. " 声明了 lazy=true 但没有任何触发器，已改为立即加载", vim.log.levels.WARN)
+            vim.notify(
+                "[nvim] " .. name .. " 声明了 lazy=true 但没有任何触发器，已改为立即加载",
+                vim.log.levels.WARN
+            )
         end
         M.load(name)
     end

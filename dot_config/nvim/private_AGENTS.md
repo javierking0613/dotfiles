@@ -8,9 +8,7 @@
 - `lua/config/`：`options`、`keymap`、`autocmds`、`functions`，由 `config/init.lua` 聚合。
 - `lua/config/keymap.lua`：设置 leader，并集中保存**所有显式键位**，包括 LSP 格式化、flash、opencode、yazi 窗口内键位、blink 补全预设、snacks 仪表盘菜单项、which-key 分组名等。插件配置文件只读取这里导出的数据，不得再自行定义绑定。
   - `require('config.keymap').yazi`：供 `plugins/yazi.lua` 使用。
-  - `require('config.keymap').blink`：供 `plugins/blink.lua` 使用。
   - `require('config.keymap').snacks_dashboard`：供 `plugins/snacks.lua` 的仪表盘 `preset.keys` 使用。
-  - `require('config.keymap').which_key`：供 `plugins/which-key.lua` 的 `spec` 使用。
   - 插件自带的默认键位或预设（如 visual-surround 默认的包围字符、which-key 内置的说明预设）属于插件行为，不在 `keymap.lua` 中重复实现。
 - `lua/plugins/init.lua`：手写的插件管理器，顶部的 `plugins` 表是插件列表的唯一来源（见下文）。
 - `lua/plugins/<name>.lua`：可选的插件配置，文件名必须等于插件的派生名；没有该文件时，只有 `spec.setup = true` 才会自动调用插件的 `setup()`。
@@ -59,8 +57,7 @@
 - **opencode**（`lua/plugins/opencode.lua`，仓库 `nickjvandyke/opencode.nvim`，名称覆盖为 `opencode`）：跟踪 `main`，对应 OpenCode v2（本地 CLI 是 v2.x）；**不要**固定 `version = vim.version.range('*')`（那是 v1 分支）。配置通过 `vim.g.opencode_opts` 设置，必须在首次 `require('opencode')` 之前完成。`server.start` 在没有运行中的服务时用 snacks 右侧终端打开 `opencode`；`server.connect` 保持默认（自动连接，权限和编辑事件会反馈到 nvim）。键位在 `lua/config/keymap.lua`：`<leader>oa` 提问、`<leader>os` 选择操作、`<leader>oo` 发送范围、`<C-.>` 切换终端（n/t）。OpenCode 从磁盘读取文件，所以这些键位会先调用 `config.functions.save()` 执行 `:update`；`User OpencodeEvent:session.execution.started` autocmd 会自动显示终端。修改后运行 `:checkhealth opencode`。
 - **flash**（`lua/plugins/flash.lua`）：这里不使用 `s`。`config/keymap.lua` 将 `f` 映射到 `flash.jump()`（n/x/o），`S` 到 treesitter select，`r`（o）/`<leader>fr`（x）到 remote，`R` 到 treesitter search。`modes.search` 和 `modes.char` 都禁用，所以 `/`、`?`、`t`、`T`、`F`、`;`、`,` 保持原生行为，只覆盖了 `f`。`visual-surround` 使用插件默认的包围字符，仅作用于 visual 模式，不会与上面的映射冲突。
 - **yazi**（`lua/plugins/yazi.lua`）：窗口内键位由 `config/keymap.lua` 的 `M.yazi` 提供，不要在插件文件里再写一份键位表。
-- **blink**（`lua/plugins/blink.lua`）：补全键位预设由 `config/keymap.lua` 的 `M.blink` 提供；不要直接在插件配置中再写一份键位预设。
-- **snacks 与 which-key 的键位数据**：仪表盘 `preset.keys` 使用 `config.keymap` 的 `M.snacks_dashboard`，which-key 分组使用 `M.which_key`；插件文件只保留非键位配置。
+- **snacks 的键位数据**：仪表盘 `preset.keys` 使用 `config.keymap` 的 `M.snacks_dashboard`。
 
 ## 约定
 

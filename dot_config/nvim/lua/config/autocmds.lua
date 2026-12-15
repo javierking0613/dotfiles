@@ -48,7 +48,6 @@ autocmd("FileType", {
 })
 
 -- 纯文本不使用补全（blink 读取 vim.b.completion，false 即禁用该缓冲）
--- 放在启动期注册：blink 是懒加载，若在其配置文件中注册会错过已打开的缓冲
 autocmd("FileType", {
     group = augroup,
     pattern = "text",
