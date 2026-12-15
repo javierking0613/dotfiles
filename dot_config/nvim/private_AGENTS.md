@@ -6,7 +6,7 @@
 
 - `init.lua`：记录 `vim.g.start_time`，然后依次用 `pcall` 加载 `config` → `plugins` → `lsp`。单个模块失败只提示，不中断启动。
 - `lua/config/`：`options`、`keymap`、`autocmds`、`functions`，由 `config/init.lua` 聚合。
-- `lua/config/keymap.lua`：设置 leader，并集中保存**所有显式键位**，包括 LSP 格式化、flash、opencode、yazi 窗口内键位、blink 补全预设、snacks 仪表盘菜单项、which-key 分组名等。插件配置文件只读取这里导出的数据，不得再自行定义绑定。
+- `lua/config/keymap.lua`：设置 leader，并集中保存**所有显式键位**，包括 LSP 格式化、flash、opencode、yazi 窗口内键位、snacks 仪表盘菜单项等。插件配置文件只读取这里导出的数据，不得再自行定义绑定。
   - `require('config.keymap').yazi`：供 `plugins/yazi.lua` 使用。
   - `require('config.keymap').snacks_dashboard`：供 `plugins/snacks.lua` 的仪表盘 `preset.keys` 使用。
   - 插件自带的默认键位或预设（如 visual-surround 默认的包围字符、which-key 内置的说明预设）属于插件行为，不在 `keymap.lua` 中重复实现。
@@ -55,7 +55,7 @@
 
 - **snacks 仪表盘**（`lua/plugins/snacks.lua`）：`sections` 和 `formats` 是 `dashboard` 的顶层键，**不是** `preset` 的子键；`preset` 只放 `keys`/`header`/`pick`。把它们放到 `preset` 下面会静默回退到默认 sections，而默认的 `startup` section 会调用 `require("lazy.stats")`，在本配置（没有 lazy.nvim）下报错。自定义的启动统计 section 读取 `require('plugins').loaded`/`.specs`，并缓存一次 `ms`；`vim.g.start_time` 在 `init.lua` 中设置。仪表盘菜单项的键位由 `config/keymap.lua` 的 `M.snacks_dashboard` 提供。
 - **opencode**（`lua/plugins/opencode.lua`，仓库 `nickjvandyke/opencode.nvim`，名称覆盖为 `opencode`）：跟踪 `main`，对应 OpenCode v2（本地 CLI 是 v2.x）；**不要**固定 `version = vim.version.range('*')`（那是 v1 分支）。配置通过 `vim.g.opencode_opts` 设置，必须在首次 `require('opencode')` 之前完成。`server.start` 在没有运行中的服务时用 snacks 右侧终端打开 `opencode`；`server.connect` 保持默认（自动连接，权限和编辑事件会反馈到 nvim）。键位在 `lua/config/keymap.lua`：`<leader>oa` 提问、`<leader>os` 选择操作、`<leader>oo` 发送范围、`<C-.>` 切换终端（n/t）。OpenCode 从磁盘读取文件，所以这些键位会先调用 `config.functions.save()` 执行 `:update`；`User OpencodeEvent:session.execution.started` autocmd 会自动显示终端。修改后运行 `:checkhealth opencode`。
-- **flash**（`lua/plugins/flash.lua`）：这里不使用 `s`。`config/keymap.lua` 将 `f` 映射到 `flash.jump()`（n/x/o），`S` 到 treesitter select，`r`（o）/`<leader>fr`（x）到 remote，`R` 到 treesitter search。`modes.search` 和 `modes.char` 都禁用，所以 `/`、`?`、`t`、`T`、`F`、`;`、`,` 保持原生行为，只覆盖了 `f`。`visual-surround` 使用插件默认的包围字符，仅作用于 visual 模式，不会与上面的映射冲突。
+- **flash**（`lua/plugins/flash.lua`）：`config/keymap.lua` 将 `s` 映射到 `flash.jump()`（n/x/o），`S` 到 treesitter select，`r`（o）/`<leader>sr`（x）到 remote，`R` 到 treesitter search。`modes.search` 和 `modes.char` 都禁用，所以 `/`、`?`、`t`、`T`、`F`、`;`、`,` 保持原生行为。`visual-surround` 使用插件默认的包围字符，仅作用于 visual 模式，不会与上面的映射冲突。
 - **yazi**（`lua/plugins/yazi.lua`）：窗口内键位由 `config/keymap.lua` 的 `M.yazi` 提供，不要在插件文件里再写一份键位表。
 - **snacks 的键位数据**：仪表盘 `preset.keys` 使用 `config.keymap` 的 `M.snacks_dashboard`。
 
