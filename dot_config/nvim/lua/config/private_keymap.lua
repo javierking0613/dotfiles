@@ -1,4 +1,5 @@
 local map = vim.keymap.set
+local M = {}
 vim.g.mapleader = " "
 
 -- 文件操作
@@ -30,6 +31,32 @@ map("x", "<S-Tab>", "<gv", { desc = "整体反缩进" })
 
 -- 文件管理 (yazi)
 map("n", "<leader>e", "<cmd>Yazi<CR>", { desc = "打开 yazi 文件管理器" })
+M.yazi = {
+    open_file_in_vertical_split = "<C-v>",
+    open_file_in_horizontal_split = "<C-x>",
+    open_file_in_tab = "<C-t>",
+    grep_in_directory = "<C-s>",
+    replace_in_directory = "<C-g>",
+    cycle_open_buffers = "<tab>",
+    copy_relative_path_to_selected_files = "<C-y>",
+}
+
+-- snacks 仪表盘菜单项，由 plugins/snacks.lua 读取
+M.snacks_dashboard = {
+    { icon = " ", key = "f", desc = "查找文件", action = ":lua Snacks.dashboard.pick('files')" },
+    { icon = " ", key = "n", desc = "新建文件", action = ":ene | startinsert" },
+    { icon = " ", key = "g", desc = "全文搜索", action = ":lua Snacks.dashboard.pick('live_grep')" },
+    { icon = " ", key = "r", desc = "最近文件", action = ":lua Snacks.dashboard.pick('oldfiles')" },
+    {
+        icon = " ",
+        key = "c",
+        desc = "配置文件",
+        action = ":lua Snacks.dashboard.pick('files', {cwd = vim.fn.stdpath('config')})",
+    },
+    { icon = "󰏖 ", key = "p", desc = "插件状态", action = ":PackStatus" },
+    { icon = "󰚰 ", key = "u", desc = "更新插件", action = ":packupdate" },
+    { icon = " ", key = "q", desc = "退出", action = ":qa" },
+}
 
 -- 文件搜索 (snacks.picker)
 map("n", "<leader>f", function()
@@ -43,6 +70,11 @@ map("n", "<leader>b", function()
 end, { desc = "切换缓冲区" })
 
 -- LSP 相关
+-- 格式化逻辑统一在 lsp/init.lua，客户端只接受 efm
+map("n", "<leader>lf", function()
+    require("lsp").format(0)
+end, { silent = true, desc = "格式化当前文件" })
+
 vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup("UserLspKeyMap", { clear = true }),
     callback = function(args)
@@ -128,3 +160,5 @@ end, { expr = true, desc = "发送范围到 OpenCode" })
 map({ "n", "t" }, "<C-.>", function()
     require("snacks.terminal").toggle("opencode", opencode_terminal)
 end, { desc = "切换 OpenCode 终端" })
+
+return M

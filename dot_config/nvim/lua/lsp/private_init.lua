@@ -34,10 +34,10 @@ vim.diagnostic.config({
 
 -- ─────────────────────────────────────────────
 -- 格式化键映射 + 保存时格式化
--- 命令行 formatter 经 efm 承载；Lua 由 lua_ls 自身格式化
+-- 本配置的格式化入口只使用 efm 客户端；原生语言服务不参与格式化流程
 -- ─────────────────────────────────────────────
 local function is_formatter(client)
-    return client.name == "efm" or client.name == "lua_ls"
+    return client.name == "efm"
 end
 
 local function format(bufnr)
@@ -60,9 +60,8 @@ local function format(bufnr)
     })
 end
 
-vim.keymap.set("n", "<leader>lf", function()
-    format(0)
-end, { silent = true, desc = "格式化当前文件" })
+-- 供 keymap.lua 的 <leader>lf 调用
+M.format = format
 
 vim.api.nvim_create_autocmd("BufWritePre", {
     group = vim.api.nvim_create_augroup("UserLspFormatOnSave", { clear = true }),

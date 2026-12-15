@@ -1,5 +1,13 @@
 -- Lua
---  server   : lua_ls (lua-language-server)，诊断与格式化均由 lua_ls 负责
+--  server   : lua_ls (lua-language-server)，负责诊断、补全等语言功能，不参与格式化
+--  formatter: stylua (经 efm，4 空格)
+local tools = {
+    {
+        formatCommand = "stylua --stdin-filepath '${INPUT}' --indent-type Spaces --indent-width 4 -",
+        formatStdin = true,
+    },
+}
+
 return {
     servers = {
         lua_ls = {
@@ -27,5 +35,6 @@ return {
             },
         },
     },
-    packages = { "lua-language-server" },
+    efm = { lua = tools },
+    packages = { "lua-language-server", "stylua" },
 }

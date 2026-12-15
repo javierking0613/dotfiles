@@ -15,21 +15,8 @@ require("snacks").setup({
     dashboard = {
         enabled = true,
         preset = {
-            keys = {
-                { icon = " ", key = "f", desc = "查找文件", action = ":lua Snacks.dashboard.pick('files')" },
-                { icon = " ", key = "n", desc = "新建文件", action = ":ene | startinsert" },
-                { icon = " ", key = "g", desc = "全文搜索", action = ":lua Snacks.dashboard.pick('live_grep')" },
-                { icon = " ", key = "r", desc = "最近文件", action = ":lua Snacks.dashboard.pick('oldfiles')" },
-                {
-                    icon = " ",
-                    key = "c",
-                    desc = "配置文件",
-                    action = ":lua Snacks.dashboard.pick('files', {cwd = vim.fn.stdpath('config')})",
-                },
-                { icon = "󰏖 ", key = "p", desc = "插件状态", action = ":PackStatus" },
-                { icon = "󰚰 ", key = "u", desc = "更新插件", action = ":packupdate" },
-                { icon = " ", key = "q", desc = "退出", action = ":qa" },
-            },
+            -- 仪表盘快捷项统一在 config/keymap.lua 中维护
+            keys = require("config.keymap").snacks_dashboard,
             header = [[
 ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗███╗   ███╗
 ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║████╗ ████║
