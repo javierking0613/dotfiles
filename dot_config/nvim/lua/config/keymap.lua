@@ -7,9 +7,6 @@ map("n", "<C-s>", "<cmd>write<CR>", { desc = "保存文件" })
 map("i", "<C-s>", "<cmd>write<CR>", { desc = "保存文件" })
 map("n", "<C-q>", "<cmd>quit<CR>", { desc = "关闭当前窗口" })
 map("i", "<C-q>", "<cmd>quit<CR>", { desc = "关闭当前窗口" })
-map("n", "<leader>q", function()
-    require("config.functions").smart_close()
-end, { desc = "智能关闭缓冲区" })
 
 -- 窗口操作
 map("n", "<leader>sv", "<C-w>v", { desc = "垂直分割窗口" })

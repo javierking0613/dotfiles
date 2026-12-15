@@ -1,0 +1,32 @@
+-- 插件清-- 插件清单：增删插件只改这张表。
+-- 各插件配置位于 lua/plugins/<name>.lua，管理器实现在 lua/plugins/core/。
+return {
+    { "folke/tokyonight.nvim", name = "tokyonight" },
+    { "nvim-tree/nvim-web-devicons" },
+    { "nvim-lualine/lualine.nvim", name = "lualine" },
+    { "romgrk/barbar.nvim" },
+    { "folke/which-key.nvim", name = "which-key", event = "UIEnter" },
+    { "folke/snacks.nvim", name = "snacks" },
+    { "HakonHarnes/img-clip.nvim", name = "img-clip", ft = { "markdown", "tex" } },
+    { "nvim-treesitter/nvim-treesitter" },
+    { "NStefan002/visual-surround.nvim", name = "visual-surround", setup = true },
+    { "mason-org/mason.nvim", name = "mason" },
+    { "folke/noice.nvim", name = "noice", deps = { "MunifTanjim/nui.nvim" } },
+    { "lewis6991/gitsigns.nvim", name = "gitsigns", event = "BufReadPost", setup = true },
+    { "hiphish/rainbow-delimiters.nvim", event = "BufReadPost" },
+    { "windwp/nvim-autopairs", event = "InsertEnter", setup = true },
+    { "windwp/nvim-ts-autotag", ft = { "html", "javascript", "typescript", "vue", "xml" }, setup = true },
+    {
+        "saghen/blink.cmp",
+        name = "blink",
+        build = ":lua local ok, err = require('blink.cmp').build():pwait(); if not ok then error(err) end",
+        deps = { "saghen/blink.lib", "rafamadriz/friendly-snippets" },
+    },
+    { "folke/todo-comments.nvim", name = "todo-comments", deps = { "nvim-lua/plenary.nvim" }, setup = true },
+    { "MeanderingProgrammer/render-markdown.nvim", ft = { "markdown" } },
+    { "folke/trouble.nvim", cmd = "Trouble", setup = true },
+    { "nvim-mini/mini.comment", setup = true },
+    { "mikavilpas/yazi.nvim", name = "yazi", cmd = "Yazi", deps = { "nvim-lua/plenary.nvim" } },
+    { "nickjvandyke/opencode.nvim", name = "opencode" },
+    { "folke/flash.nvim", name = "flash", keys = true },
+}
