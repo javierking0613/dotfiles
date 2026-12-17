@@ -3,6 +3,7 @@
 local M = require("plugins.core.state")
 local S = require("plugins.core.spec")
 local B = require("plugins.core.build")
+local C = require("plugins.core.cleanup")
 
 -- loader 在 require 时把 M.load / M.add / M.load_config 挂到共享状态表上
 require("plugins.core.loader")
@@ -39,6 +40,9 @@ function M.setup(specs, opts)
         return spec.enabled ~= false and not M.disabled[spec.name]
     end, specs)
     vim.pack.add(S.collect_specs(to_add), { load = false, confirm = false })
+
+    -- 清理清单及其递归依赖之外的已安装插件，避免删除条目后残留
+    C.cleanup(specs)
 
     -- 逐个注册规格（此处只登记触发器/加载非懒加载插件，不再触发安装）
     for _, spec in ipairs(specs) do
@@ -127,4 +131,3 @@ end, { bar = true, desc = "Show plugin load status (update: :packupdate)" })
 M.setup(require("plugins.core.list"))
 
 return M
-

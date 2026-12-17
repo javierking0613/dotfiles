@@ -14,7 +14,7 @@
 - `lua/plugins/init.lua`：插件管理器入口，require 时调用 `M.setup(require('plugins.core.list'))`，并定义 `:PackStatus`。实现拆在 `lua/plugins/core/`：
   - `list.lua`：唯一插件清单，增删插件只改这里；`lua/plugins/<name>.lua` 只放配置。
   - `state.lua`：共享状态表（`specs`/`loaded`/`disabled`/`triggers`/构建状态等）；`load`/`add`/`load_config` 由 `loader.lua` 在 require 时迟绑定挂到该表上，避免模块间循环 require。
-  - `spec.lua`：纯规格函数（命名、URL、依赖、懒加载判断、批量收集）；`loader.lua` 管安装与加载；`lazy.lua` 管触发器；`build.lua` 管构建与 `:PackBuild`。
+  - `spec.lua`：纯规格函数（命名、URL、依赖、懒加载判断、批量收集）；`loader.lua` 管安装与加载；`cleanup.lua` 按清单及其递归依赖清理未注册插件；`lazy.lua` 管触发器；`build.lua` 管构建与 `:PackBuild`。
 - `lua/plugins/<name>.lua`：可选的插件配置，文件名必须等于插件的派生名（即 `spec.name`）；loader 用 `nvim_get_runtime_file` 探测该文件是否存在，存在才执行配置。没有该文件时，只有 `spec.setup = true` 才会自动调用插件的 `setup()`。
   - 当前 `visual-surround`、`gitsigns`、`nvim-autopairs`、`nvim-ts-autotag`、`todo-comments`、`trouble`、`mini.comment` 使用 `setup = true`；其余无配置文件的插件（如 `barbar.nvim`、`rainbow-delimiters.nvim`）只 `packadd`，不调用 `setup()`。不要为已经和默认值完全一致的配置重新创建一个只重复默认值的文件。
   - `lua/plugins/nvim-treesitter.lua`：安装固定 parser 列表（`c`/`lua`/`markdown`/`vim` 来自运行时，不重复列出），并在 `FileType` 时用 `vim.treesitter.start()` 启用高亮。新增语言应加到 `install({...})`，不要再使用旧的 `ensure_installed` 选项。
@@ -34,8 +34,8 @@
 - **依赖**：`deps = { 'owner/repo', ... }` 或单个字符串，会自动登记并在父插件之前加载。安装阶段也会递归收集依赖；运行期遇到未在清单顶层声明的依赖会隐式登记。加载时需要 `require` 的依赖应写进 `deps`，不要依赖表顺序。
 - **禁用**：`enabled = false` 或 `M.setup(specs, { disabled = { 'name' } })` 会让插件不进入 `M.specs`、不进入 `vim.pack.add` 批次，也不加载。
 - **构建**：`build` 可以是字符串或列表；以 `:` 开头的（列表会以空格拼接）作为 Vim 命令在独立的 headless Neovim 子进程中执行，worker 会把插件及依赖路径加入 runtimepath；否则用 `vim.system` 执行命令，字符串按空白切分，列表原样作为 argv（保留含空格参数）。两种方式都异步运行，不会阻塞启动或界面；构建串行排队，主进程在启动后才启动队列。构建标记写入 `vim.fn.stdpath('state')/pack-build/`，不再写插件目录；标记记录提交版本，安装/更新后自动失效，旧插件目录中的 `.build_done`/`.build_failed` 会在首次读取时迁移并删除。构建中的插件不会加载，`M.load` 返回 `false`，构建成功后继续等待中的加载请求。目前只有 `blink` 需要构建。
-- **不会自动清理孤儿插件**：启动时不会删除未登记的插件。移除插件用 `:packdel[!] {name}` 或 `:packdel[!] ++all`（已加载/激活的插件需要 `!`），然后重启。
-- **异常的残留目录会导致启动失败**：第一次 `vim.pack.add` 会运行锁文件修复，并在 `site/pack/core/opt` 下每个目录执行 git。不是仓库、或没有有效 `HEAD`/`origin` 的目录会让 `vim.pack.add` 抛错，`init.lua` 的 `pcall` 随后会跳过整个插件管理器（nvim 能启动，但插件都不加载）。处理方式：删除该目录并重启，让它按锁定版本重新安装；`:checkhealth vim.pack` 会提示这类目录。
+- **自动清理未注册插件**：`M.setup` 在 `vim.pack.add` 之后、`M.add` 之前调用 `core/cleanup.lua`。允许集合由清单顶层条目经 `S.collect_specs` 递归展开，包含禁用但仍在清单中的条目及其依赖；`vim.pack.get(nil, { info = false })` 返回的其他插件会通过 `vim.pack.del(..., { force = true })` 删除并从锁文件移除。移除清单条目后重启即可自动清理，仍可用 `:packdel[!] {name}` 或 `:packdel[!] ++all` 手动删除。
+- **异常的残留目录会导致启动失败**：第一次 `vim.pack.add` 会运行锁文件修复，并在 `site/pack/core/opt` 下每个目录执行 git。不是仓库、或没有有效 `HEAD`/`origin` 的目录会让 `vim.pack.add` 抛错，`init.lua` 的 `pcall` 随后会跳过整个插件管理器（nvim 能启动，但插件都不加载）。自动清理发生在 `vim.pack.add` 之后，无法挽救这类目录；处理方式仍是先删除该目录并重启，让它按锁定版本重新安装；`:checkhealth vim.pack` 会提示这类目录。
 
 ## 命令
 

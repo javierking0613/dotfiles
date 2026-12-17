@@ -91,7 +91,7 @@ local efm_languages = {}
 local required_packages = { ["efm"] = true } -- efm 由本入口统一注册
 
 -- 显式声明位置编码（全部 server 共用，只设置一次）
-vim.lsp.config("*", { position_encoding = "utf-16" })
+vim.lsp.config("*", { offset_encoding = "utf-16" })
 
 local function register(mod_name)
     local ok, mod = pcall(require, mod_name)
