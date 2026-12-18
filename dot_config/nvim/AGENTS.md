@@ -5,7 +5,7 @@
 ## 目录与启动流程
 
 - `init.lua`：记录 `vim.g.start_time`，然后依次用 `pcall` 加载 `config` → `plugins` → `lsp`。单个模块失败只提示，不中断启动。
-- `lua/config/`：`options`、`keymap`、`autocmds`、`functions`，由 `config/init.lua` 聚合。
+- `lua/config/`：`options`、`keymap`、`autocmds`、`functions`，由 `config/init.lua` 聚合；`notify.lua` 是独立的消息封装。
 - `lua/config/keymap.lua`：设置 leader，并集中保存**所有显式键位**，包括 LSP 格式化、flash、opencode、yazi 窗口内键位、snacks 仪表盘菜单项等。插件配置文件只读取这里导出的数据，不得再自行定义绑定。
   - `require('config.keymap').yazi`：供 `plugins/yazi.lua` 使用。
   - `require('config.keymap').snacks_dashboard`：供 `plugins/snacks.lua` 的仪表盘 `preset.keys` 使用。
@@ -66,6 +66,7 @@
 
 - Leader 是**空格**；缩进 4 个空格，`expandtab`。
 - 代码注释使用**中文**，编辑时保持这一约定。
+- 用户通知统一通过 `require('config.notify')` 的 `info`/`warn`/`error(tag, msg, err?)` 发送：格式为 `[<模块>] <主体/动作> <结果>[: <原因>]`，正文用中文、标识符原样保留；固定标签为 `nvim`/`config`/`keymap`/`plugins`/`build`/`lsp`/`mason`。`ERROR` 必须携带底层错误，`WARN` 表示降级或忽略，`INFO` 只用于后台或自动行为的状态变化。
 - JSON/JSONC 缓冲区使用 2 空格缩进；纯 `text` 文件设置 `vim.b.completion = false`（blink 读取它）。这两个 autocmd 都在启动期注册于 `lua/config/autocmds.lua`，不依赖插件加载顺序。
 - 需要作用于已打开缓冲区或非常早期缓冲区的通用 autocmd 应放在 `lua/config/autocmds.lua`，不要依赖懒加载插件的配置——大多数插件是懒加载的，其配置可能到触发后才执行；插件专属事件（如 `OpencodeEvent`）留在对应插件文件。
 - 使用现有的 0.13 API（`vim.hl.hl_op`、`vim.diagnostic.jump`、`vim.pack`）。`vim.hl.on_yank` 在 0.13 已弃用，改用 `vim.hl.hl_op`，不要改回去。

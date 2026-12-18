@@ -1,3 +1,5 @@
+local notify = require("config.notify")
+
 local config = {}
 
 for _, name in ipairs({ "options", "keymap", "autocmds", "functions" }) do
@@ -5,7 +7,7 @@ for _, name in ipairs({ "options", "keymap", "autocmds", "functions" }) do
     if ok then
         config[name] = mod
     else
-        vim.notify("[config] " .. name .. " 失败: " .. tostring(mod), vim.log.levels.ERROR)
+        notify.error("config", "加载 " .. name .. " 失败", mod)
     end
 end
 

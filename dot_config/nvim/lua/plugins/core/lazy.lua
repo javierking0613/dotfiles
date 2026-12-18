@@ -1,6 +1,7 @@
 -- 懒加载触发器：event / ft / cmd / keys 四种。
 -- keys 描述符由 config/keymap.lua 的 M.lazy_keys 提供，这里只负责注册与清理。
 local M = require("plugins.core.state")
+local notify = require("config.notify")
 
 local L = {}
 
@@ -78,9 +79,11 @@ function L.setup_lazy(name, spec)
                 if is_valid_key(key) then
                     valid[#valid + 1] = key
                 else
-                    vim.notify(
-                        "[nvim] " .. name .. " 的 keys 触发器只支持 n/x/o 下的普通函数映射，已忽略该键位",
-                        vim.log.levels.WARN
+                    notify.warn(
+                        "plugins",
+                        "忽略插件 "
+                            .. name
+                            .. " 的无效键位触发器: 仅支持 n/x/o 模式的普通函数映射"
                     )
                 end
             end
@@ -89,7 +92,7 @@ function L.setup_lazy(name, spec)
                 L.apply_key_triggers(name)
             end
         else
-            vim.notify("[nvim] " .. name .. " 的 keys 触发器没有可用配置", vim.log.levels.WARN)
+            notify.warn("plugins", "插件 " .. name .. " 的 keys 触发器无可用配置")
         end
     end
 
@@ -141,7 +144,7 @@ function L.setup_lazy(name, spec)
                     range = args.range > 0 and { args.line1, args.line2 } or nil,
                 }, {})
                 if not ok then
-                    vim.notify("Command " .. cmd .. " error: " .. tostring(err), vim.log.levels.WARN)
+                    notify.error("plugins", "执行命令 " .. cmd .. " 失败", err)
                 end
             end, {
                 nargs = "*",

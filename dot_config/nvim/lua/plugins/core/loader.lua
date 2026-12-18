@@ -4,6 +4,7 @@ local M = require("plugins.core.state")
 local S = require("plugins.core.spec")
 local B = require("plugins.core.build")
 local L = require("plugins.core.lazy")
+local notify = require("config.notify")
 
 -- 加载插件自定义配置，返回是否成功
 -- 失败时不抛出，仅通知并返回 false，避免阻断后续插件加载
@@ -15,21 +16,21 @@ function M.load_config(name)
     local has_conf = #vim.api.nvim_get_runtime_file("lua/plugins/" .. name .. ".lua", false) > 0
     if has_conf then
         if not ok then
-            vim.notify("[] load plugins." .. name .. "'s config failed: " .. tostring(mod), vim.log.levels.ERROR)
+            notify.error("plugins", "加载插件 " .. name .. " 的配置失败", mod)
             return false
         end
-        local conf_ok = true
+        local conf_ok, conf_err = true, nil
         if type(mod) == "function" then
-            conf_ok = pcall(mod, name)
+            conf_ok, conf_err = pcall(mod, name)
         elseif type(mod) == "table" then
             if type(mod.setup) == "function" then
-                conf_ok = pcall(mod.setup, type(mod.opts) == "table" and mod.opts or nil)
+                conf_ok, conf_err = pcall(mod.setup, type(mod.opts) == "table" and mod.opts or nil)
             elseif type(mod.config) == "function" then
-                conf_ok = pcall(mod.config, name, mod.opts or {})
+                conf_ok, conf_err = pcall(mod.config, name, mod.opts or {})
             end
         end
         if not conf_ok then
-            vim.notify("[] run plugins." .. name .. "'s config failed", vim.log.levels.ERROR)
+            notify.error("plugins", "执行插件 " .. name .. " 的配置失败", conf_err)
             return false
         end
         return true
@@ -60,13 +61,13 @@ function M.load_config(name)
         last_err = last_err or m
     end
     if not plugin_ok then
-        vim.notify("[nvim] require " .. name .. " failed: " .. tostring(last_err), vim.log.levels.ERROR)
+        notify.error("plugins", "require 插件模块 " .. name .. " 失败", last_err)
         return false
     end
     if type(mod.setup) == "function" then
-        local s_ok = pcall(mod.setup, type(mod.opts) == "table" and mod.opts or nil)
+        local s_ok, s_err = pcall(mod.setup, type(mod.opts) == "table" and mod.opts or nil)
         if not s_ok then
-            vim.notify("[] run " .. name .. ".setup failed", vim.log.levels.ERROR)
+            notify.error("plugins", "执行 " .. name .. ".setup 失败", s_err)
             return false
         end
     end
@@ -102,7 +103,7 @@ local function load_one(name, opts)
 
     local ok, err = pcall(vim.cmd.packadd, name)
     if not ok then
-        vim.notify("[×] packadd " .. name .. " failed: " .. tostring(err), vim.log.levels.ERROR)
+        notify.error("plugins", "packadd " .. name .. " 失败", err)
         return false
     end
 
@@ -166,7 +167,7 @@ function M.load(name, opts)
             local ok = load_one(n, { build_ready = ready, root = name })
             if not ok then
                 if n ~= name then
-                    vim.notify("[×] dependency " .. n .. " failed to load", vim.log.levels.WARN)
+                    notify.warn("plugins", "跳过 " .. name .. ": 依赖 " .. n .. " 加载失败")
                 end
                 return false
             end
@@ -203,10 +204,7 @@ function M.add(spec)
         L.setup_lazy(name, spec)
     else
         if spec.lazy == true and spec.event == nil and spec.ft == nil and spec.cmd == nil and spec.keys == nil then
-            vim.notify(
-                "[nvim] " .. name .. " 声明了 lazy=true 但没有任何触发器，已改为立即加载",
-                vim.log.levels.WARN
-            )
+            notify.warn("plugins", "插件 " .. name .. " 声明了 lazy=true 但无触发器，改为立即加载")
         end
         M.load(name)
         -- lazy=false 且声明了 keys：插件已立即加载，但仍需注册分发映射
@@ -215,3 +213,4 @@ function M.add(spec)
         end
     end
 end
+

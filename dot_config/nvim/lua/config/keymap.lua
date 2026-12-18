@@ -1,3 +1,4 @@
+local notify = require("config.notify")
 local map = vim.keymap.set
 local M = {}
 vim.g.mapleader = " "
@@ -103,7 +104,7 @@ end, { desc = "下一个诊断" })
 local function todo_jump(method)
     local ok, todo = pcall(require, "todo-comments")
     if not ok then
-        vim.notify("todo-comments 未加载: " .. tostring(todo), vim.log.levels.WARN)
+        notify.warn("keymap", "无法跳转待办: todo-comments 未加载 (" .. tostring(todo) .. ")")
         return
     end
     todo[method]()

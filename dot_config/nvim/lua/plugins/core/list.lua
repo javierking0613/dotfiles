@@ -1,4 +1,4 @@
--- 插件清-- 插件清单：增删插件只改这张表。
+-- 插件清单：增删插件只改这张表。
 -- 各插件配置位于 lua/plugins/<name>.lua，管理器实现在 lua/plugins/core/。
 return {
     { "folke/tokyonight.nvim", name = "tokyonight" },

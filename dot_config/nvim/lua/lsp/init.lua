@@ -1,3 +1,4 @@
+local notify = require("config.notify")
 local M = {}
 
 -- ═══════════════════════════════════════════════════════════
@@ -92,12 +93,12 @@ local efm_languages = {}
 local required_packages = { ["efm"] = true } -- efm 由本入口统一注册
 
 -- 显式声明位置编码（全部 server 共用，只设置一次）
-vim.lsp.config("*", { offset_encoding = "utf-16" })
+vim.lsp.config("*", { position_encoding = "utf-16" })
 
 local function register(mod_name)
     local ok, mod = pcall(require, mod_name)
     if not ok then
-        vim.notify("[lsp] " .. mod_name .. " 加载失败: " .. tostring(mod), vim.log.levels.ERROR)
+        notify.error("lsp", "加载 " .. mod_name .. " 失败", mod)
         return
     end
 
@@ -177,7 +178,7 @@ local function ensure_installed()
     local function install_all()
         for _, item in ipairs(missing) do
             vim.schedule(function()
-                vim.notify("[mason] 安装缺失的语言工具: " .. item.name, vim.log.levels.INFO)
+                notify.info("mason", "安装缺失的语言工具: " .. item.name)
             end)
             -- 安装失败静默处理，避免离线时每次启动刷错误通知
             pcall(function()

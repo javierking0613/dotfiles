@@ -3,6 +3,7 @@
 -- 必须先于 M.setup() 里的 vim.pack.add 加载，才能收到首次安装事件。
 local M = require("plugins.core.state")
 local S = require("plugins.core.spec")
+local notify = require("config.notify")
 
 local B = {}
 
@@ -297,7 +298,7 @@ local function finish_build(name, gen, ok, err)
         M.build_errors[name] = nil
         write_stamp(done, rev or "")
         os.remove(failed)
-        vim.notify("[" .. name .. "] build success.", vim.log.levels.INFO)
+        notify.info("build", "构建 " .. name .. " 完成")
 
         local root = M.build_waiters[name]
         M.build_waiters[name] = nil
@@ -316,7 +317,7 @@ local function finish_build(name, gen, ok, err)
         write_stamp(failed, (rev or "") .. "\n" .. tostring(err or "Unknown Error") .. "\n")
         os.remove(done)
         M.build_waiters[name] = nil
-        vim.notify("[" .. name .. "] build failed:\n" .. tostring(err), vim.log.levels.ERROR)
+        notify.error("build", "构建 " .. name .. " 失败:\n" .. tostring(err))
     end
 
     schedule_flush()
@@ -356,7 +357,7 @@ local function start_build(name)
     M.build_gen[name] = gen
     M.build_status[name] = "building"
     M.build_errors[name] = nil
-    vim.notify("Building " .. name .. " (Background)...", vim.log.levels.INFO)
+    notify.info("build", "开始后台构建 " .. name)
 
     local is_table = type(build_cmd) == "table"
     local first = is_table and build_cmd[1] or build_cmd
@@ -429,7 +430,7 @@ pcall(vim.api.nvim_del_user_command, "PackBuild")
 vim.api.nvim_create_user_command("PackBuild", function(opts)
     local name = opts.args
     if not M.builds[name] then
-        vim.notify("[nvim] 没有需要构建的插件: " .. name, vim.log.levels.WARN)
+        notify.warn("build", "插件 " .. name .. " 没有构建步骤")
         return
     end
 
