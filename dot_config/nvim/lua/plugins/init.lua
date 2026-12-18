@@ -4,6 +4,7 @@ local M = require("plugins.core.state")
 local S = require("plugins.core.spec")
 local B = require("plugins.core.build")
 local C = require("plugins.core.cleanup")
+local notify = require("config.notify")
 
 -- loader 在 require 时把 M.load / M.add / M.load_config 挂到共享状态表上
 require("plugins.core.loader")
@@ -12,7 +13,8 @@ require("plugins.core.loader")
 function M.setup(specs, opts)
     opts = opts or {}
 
-    -- 注册禁用名单
+    -- 重置禁用名单；重复调用 setup 时避免旧条目残留
+    M.disabled = {}
     if opts.disabled then
         for _, name in ipairs(opts.disabled) do
             M.disabled[name] = true
@@ -20,13 +22,16 @@ function M.setup(specs, opts)
     end
 
     -- 规范化
+    local valid = {}
     for _, spec in ipairs(specs) do
-        if type(spec[1]) == "string" and not spec.src then
-            spec.src = spec[1]
-            spec[1] = nil
+        S.normalize_spec(spec)
+        if spec.name then
+            valid[#valid + 1] = spec
+        else
+            notify.warn("plugins", "跳过无 src/name 的插件条目: " .. vim.inspect(spec))
         end
-        spec.name = S.plugin_name(spec)
     end
+    specs = valid
 
     -- 先登记构建命令，保证首次安装触发的 PackChanged 能找到它
     for _, spec in ipairs(specs) do
@@ -35,11 +40,14 @@ function M.setup(specs, opts)
         end
     end
 
-    -- 批量注册：一次性装好全部插件（含依赖），只登记不加载
+    -- 批量注册：一次性装好全部插件（含依赖），只登记不加载。
+    -- 不能用 load = false：0.13 中它实际执行 :packadd!，会把插件目录提前加入
+    -- runtimepath，并在启动收尾时执行 plugin/ 脚本（晚于 init.lua，会覆盖占位
+    -- 命令、提前 setup）。改用回调形式跳过 :packadd，由 M.load 在触发时加载。
     local to_add = vim.tbl_filter(function(spec)
         return spec.enabled ~= false and not M.disabled[spec.name]
     end, specs)
-    vim.pack.add(S.collect_specs(to_add), { load = false, confirm = false })
+    vim.pack.add(S.collect_specs(to_add), { load = function() end, confirm = false })
 
     -- 清理清单及其递归依赖之外的已安装插件，避免删除条目后残留
     C.cleanup(specs)

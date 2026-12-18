@@ -6,16 +6,41 @@ local B = require("plugins.core.build")
 local L = require("plugins.core.lazy")
 local notify = require("config.notify")
 
+local config_exists = {}
+
+local function has_config(name)
+    local cached = config_exists[name]
+    if cached ~= nil then
+        return cached
+    end
+    local exists = #vim.api.nvim_get_runtime_file("lua/plugins/" .. name .. ".lua", false) > 0
+    config_exists[name] = exists
+    return exists
+end
+
+-- LuaJIT 在模块加载器抛错后，会在 package.loaded 中留下“正在加载”的哨兵，
+-- 之后对同一模块的 require 只会报 "loop or previous error loading module"。
+-- 清掉它，之后的触发才会重新执行模块代码，重试才有意义。
+local function clear_failed_module(modname)
+    package.loaded[modname] = nil
+end
+
+-- 插件目录是否已在 runtimepath 中；vim.pack.get 找不到插件（未安装）时返回 false
+local function on_runtimepath(name)
+    local ok, plugins = pcall(vim.pack.get, { name }, { info = false })
+    local info = ok and type(plugins) == "table" and plugins[1] or nil
+    return info ~= nil and info.path ~= nil and vim.tbl_contains(vim.split(vim.o.runtimepath, ","), info.path)
+end
+
 -- 加载插件自定义配置，返回是否成功
 -- 失败时不抛出，仅通知并返回 false，避免阻断后续插件加载
 function M.load_config(name)
     local spec = M.specs[name] or {}
-    local ok, mod = pcall(require, "plugins." .. name)
-
-    -- 存在配置文件
-    local has_conf = #vim.api.nvim_get_runtime_file("lua/plugins/" .. name .. ".lua", false) > 0
-    if has_conf then
+    if has_config(name) then
+        local config_mod = "plugins." .. name
+        local ok, mod = pcall(require, config_mod)
         if not ok then
+            clear_failed_module(config_mod)
             notify.error("plugins", "加载插件 " .. name .. " 的配置失败", mod)
             return false
         end
@@ -58,6 +83,7 @@ function M.load_config(name)
             plugin_ok, mod = true, m
             break
         end
+        clear_failed_module(cand)
         last_err = last_err or m
     end
     if not plugin_ok then
@@ -106,6 +132,11 @@ local function load_one(name, opts)
         notify.error("plugins", "packadd " .. name .. " 失败", err)
         return false
     end
+    -- 0.13 的 :packadd 对不存在的插件不报错，这里确认插件目录确实进入了 runtimepath
+    if not on_runtimepath(name) then
+        notify.error("plugins", "加载插件 " .. name .. " 失败", "插件未安装或未加入 runtimepath")
+        return false
+    end
 
     local config_ok = M.load_config(name)
 
@@ -133,11 +164,20 @@ function M.load(name, opts)
     end
 
     local order, state = {}, {} -- 0/nil=未访问 1=访问中 2=已完成
-    local function visit(n)
-        if M.loaded[n] or M.disabled[n] then
+    local function visit(n, parent)
+        if M.loaded[n] then
             return
         end
-        if state[n] == 1 or state[n] == 2 then
+        if M.disabled[n] then
+            if parent then
+                notify.warn("plugins", "插件 " .. parent .. " 依赖了被禁用的插件 " .. n)
+            end
+        end
+        if state[n] == 1 then
+            notify.warn("plugins", "检测到循环依赖：" .. n)
+            return
+        end
+        if state[n] == 2 then
             return
         end
         local spec = M.specs[n]
@@ -153,7 +193,7 @@ function M.load(name, opts)
                 if not M.specs[dn] and dsrc then
                     register_implicit(dn, dep)
                 end
-                visit(dn)
+                visit(dn, n)
             end
         end
         state[n] = 2
@@ -169,6 +209,12 @@ function M.load(name, opts)
                 if n ~= name then
                     notify.warn("plugins", "跳过 " .. name .. ": 依赖 " .. n .. " 加载失败")
                 end
+                -- 加载失败时重建触发器，之后的触发可以再次尝试加载：
+                -- 根插件的触发器在本次加载时已被消费；失败的依赖若自带触发器，也已在本轮被清理
+                L.restore_triggers(n)
+                if n ~= name then
+                    L.restore_triggers(name)
+                end
                 return false
             end
         end
@@ -178,13 +224,12 @@ end
 
 -- 注册单个插件规格
 function M.add(spec)
-    if type(spec[1]) == "string" and not spec.src then
-        spec.src = spec[1]
-        spec[1] = nil
+    S.normalize_spec(spec)
+    local name = spec.name
+    if not name then
+        notify.warn("plugins", "跳过无 src/name 的插件条目")
+        return
     end
-
-    local name = S.plugin_name(spec)
-    spec.name = name
 
     -- 检查是否禁用
     if spec.enabled == false or M.disabled[name] then
@@ -213,4 +258,3 @@ function M.add(spec)
         end
     end
 end
-

@@ -14,21 +14,35 @@ local WORKER_PATH = vim.fs.joinpath(STATE_DIR, "worker.lua")
 -- 在独立的 headless Neovim 中执行 Vim 构建命令：
 -- 主进程不会执行可能包含 :wait()/:pwait() 的构建，避免阻塞界面。
 local WORKER_SOURCE = [[
-local path = assert(arg[1], "missing plugin path")
-local cmd = assert(arg[2], "missing build command")
-local extra = {}
-for i = 3, #arg do
-    extra[#extra + 1] = arg[i]
-end
-for i = #extra, 1, -1 do
-    vim.opt.rtp:prepend(extra[i])
-end
-vim.opt.rtp:prepend(path)
-local ok, err = pcall(vim.cmd, cmd)
-if not ok then
-    io.stderr:write(tostring(err) .. "\n")
-    vim.cmd.cquit(1)
-end
+    -- arg[1] 为插件目录，arg[2] 为构建命令（已去掉开头的冒号），其余参数从 arg[3] 开始
+    local path, cmd = arg[1], arg[2]
+    local args, rtp, mode = {}, {}, "args"
+    for i = 3, #arg do
+        local v = arg[i]
+        if v == "--rtp" then
+            mode = "rtp"
+        elseif mode == "rtp" then
+            rtp[#rtp + 1] = v
+        elseif v ~= "--" then
+            args[#args + 1] = v
+        end
+    end
+    for i = #rtp, 1, -1 do
+        vim.opt.rtp:prepend(rtp[i])
+    end
+    vim.opt.rtp:prepend(path)
+    local ok, err
+    if #args == 0 then
+        -- 字符串形式：cmd 是完整命令字符串
+        ok, err = pcall(vim.cmd, cmd)
+    else
+        -- table 形式：cmd 是命令名，args 逐个作为参数，保留含空格的元素
+        ok, err = pcall(vim.api.nvim_cmd, { cmd = cmd, args = args }, {})
+    end
+    if not ok then
+        io.stderr:write(tostring(err) .. "\n")
+        vim.cmd.cquit(1)
+    end
 ]]
 
 -- ── vim.pack 查询 ─────────────────────────────────────────────
@@ -40,16 +54,22 @@ local function get_pack(name)
     end
 end
 
--- 获取插件磁盘路径（vim.pack 为唯一来源）
-local function get_path(name)
+-- 一次性获取 path 与 rev，避免重复调用 vim.pack.get
+local function get_info(name)
     local data = get_pack(name)
-    return data and data.path or nil
+    if not data then
+        return nil, nil
+    end
+    return data.path, data.rev
 end
 
--- 获取插件当前提交版本
+local function get_path(name)
+    return (get_info(name))
+end
+
 local function get_rev(name)
-    local data = get_pack(name)
-    return data and data.rev or nil
+    local _, rev = get_info(name)
+    return rev
 end
 
 -- ── 构建标记 ──────────────────────────────────────────────────
@@ -130,11 +150,10 @@ function B.ensure_build_status(name)
         return nil
     end
 
-    local path = get_path(name)
+    local path, rev = get_info(name)
     if not path then
         return nil
     end
-    local rev = get_rev(name)
     local done, failed = stamp_paths(name)
 
     local done_data = read_stamp(done)
@@ -174,6 +193,7 @@ end
 local build_queue, build_queued = {}, {}
 local flush_scheduled = false
 local flush_builds -- 前向声明，供调度和完成回调使用
+local manual_builds = {} -- 手动 :PackBuild 触发的构建
 
 local function schedule_flush()
     if flush_scheduled then
@@ -211,6 +231,9 @@ local function cancel_build(name)
         end)
     end
     M.build_jobs[name] = nil
+    if M.build_running == name then
+        M.build_running = nil
+    end
 end
 
 local function invalidate_build(name, path)
@@ -245,7 +268,18 @@ function B.request_build(name, root)
         B.enqueue_build(name)
     end
     -- 记录根插件：依赖构建完成后继续加载最初请求的插件
-    M.build_waiters[name] = root or name
+    local waiters = M.build_waiters[name]
+    if not waiters then
+        waiters = {}
+        M.build_waiters[name] = waiters
+    end
+    local root_name = root or name
+    for _, w in ipairs(waiters) do
+        if w == root_name then
+            return false
+        end
+    end
+    waiters[#waiters + 1] = root_name
     return false
 end
 
@@ -298,13 +332,19 @@ local function finish_build(name, gen, ok, err)
         M.build_errors[name] = nil
         write_stamp(done, rev or "")
         os.remove(failed)
-        notify.info("build", "构建 " .. name .. " 完成")
+        if manual_builds[name] then
+            manual_builds[name] = nil
+            notify.info("build", "构建 " .. name .. " 完成")
+        end
 
-        local root = M.build_waiters[name]
+        local roots = M.build_waiters[name]
         M.build_waiters[name] = nil
-        if root then
+        if roots then
             vim.schedule(function()
-                if M.build_status[name] == "done" then
+                if M.build_status[name] ~= "done" then
+                    return
+                end
+                for _, root in ipairs(roots) do
                     -- 只有当前插件自身的构建可以跳过检查；
                     -- 如果等待者是依赖它的父插件，父插件仍需通过自己的构建检查。
                     M.load(root, { build_ready = root == name })
@@ -316,8 +356,25 @@ local function finish_build(name, gen, ok, err)
         M.build_errors[name] = err or "Unknown Error"
         write_stamp(failed, (rev or "") .. "\n" .. tostring(err or "Unknown Error") .. "\n")
         os.remove(done)
+        local roots = M.build_waiters[name]
         M.build_waiters[name] = nil
         notify.error("build", "构建 " .. name .. " 失败:\n" .. tostring(err))
+        if roots then
+            for _, root in ipairs(roots) do
+                if root ~= name then
+                    notify.warn(
+                        "build",
+                        "插件 "
+                            .. root
+                            .. " 因依赖 "
+                            .. name
+                            .. " 构建失败而未加载，可执行 :PackBuild "
+                            .. name
+                            .. " 重试"
+                    )
+                end
+            end
+        end
     end
 
     schedule_flush()
@@ -357,18 +414,32 @@ local function start_build(name)
     M.build_gen[name] = gen
     M.build_status[name] = "building"
     M.build_errors[name] = nil
-    notify.info("build", "开始后台构建 " .. name)
+    if manual_builds[name] then
+        notify.info("build", "开始后台构建 " .. name)
+    end
 
     local is_table = type(build_cmd) == "table"
     local first = is_table and build_cmd[1] or build_cmd
     local is_vim_cmd = type(first) == "string" and first:sub(1, 1) == ":"
 
     if is_vim_cmd then
-        local vim_cmd = is_table and table.concat(build_cmd, " ") or build_cmd
-        write_stamp(WORKER_PATH, WORKER_SOURCE)
+        if read_stamp(WORKER_PATH) ~= WORKER_SOURCE then
+            write_stamp(WORKER_PATH, WORKER_SOURCE)
+        end
 
         local paths = collect_build_paths(name)
-        local argv = { vim.v.progpath, "--headless", "--clean", "-l", WORKER_PATH, path, vim_cmd:sub(2) }
+        local argv = { vim.v.progpath, "--headless", "--clean", "-l", WORKER_PATH, path }
+        if is_table then
+            -- 首项是带冒号的命令头，后续元素作为独立参数，边界不丢失
+            argv[#argv + 1] = build_cmd[1]:sub(2)
+            argv[#argv + 1] = "--"
+            for i = 2, #build_cmd do
+                argv[#argv + 1] = build_cmd[i]
+            end
+        else
+            argv[#argv + 1] = build_cmd:sub(2)
+        end
+        argv[#argv + 1] = "--rtp"
         for i = 2, #paths do
             argv[#argv + 1] = paths[i]
         end
@@ -421,6 +492,10 @@ vim.api.nvim_create_autocmd("PackChanged", {
             M.build_status[name] = nil
             M.build_errors[name] = nil
             M.build_waiters[name] = nil
+            M.builds[name] = nil
+            M.specs[name] = nil
+            -- 触发器记录一并清理；augroup 随插件删除不再触发，不做额外清理
+            M.triggers[name] = nil
         end
     end,
 })
@@ -445,7 +520,8 @@ vim.api.nvim_create_user_command("PackBuild", function(opts)
     end
     M.build_status[name] = "pending"
     M.build_errors[name] = nil
-    M.build_waiters[name] = name
+    M.build_waiters[name] = { name }
+    manual_builds[name] = true
     B.enqueue_build(name)
 end, {
     nargs = 1,
@@ -458,3 +534,4 @@ end, {
 })
 
 return B
+

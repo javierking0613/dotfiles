@@ -10,10 +10,11 @@ local M = {
     builds = {}, -- 构建命令表         { [name] = build }
     build_status = {}, -- 构建状态         { [name] = "pending"|"building"|"done"|"failed" }
     build_errors = {}, -- 最近一次构建错误   { [name] = string }
-    build_waiters = {}, -- 构建完成后加载的插件 { [name] = root_name }
+    build_waiters = {}, -- 构建完成后加载的插件 { [name] = { root_name, ... } }
     build_jobs = {}, -- 运行中的构建任务     { [name] = SystemObj }
     build_gen = {}, -- 构建代次，用于丢弃过期结果 { [name] = integer }
     build_running = nil, -- 当前正在构建的插件名
 }
 
 return M
+

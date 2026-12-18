@@ -1,7 +1,9 @@
 require("which-key").setup({
     preset = "modern",
     spec = {
+        { "<leader>l", group = "LSP" },
         { "<leader>o", group = "OpenCode" },
+        { "<leader>s", group = "Windows" },
     },
     delay = function(ctx)
         return ctx.plugin and 0 or 200

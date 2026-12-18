@@ -5,6 +5,18 @@ local notify = require("config.notify")
 
 local L = {}
 
+local lazy_keys_cache -- nil=未加载, false=加载失败, table=成功
+
+local function get_lazy_keys(name)
+    if lazy_keys_cache == nil then
+        local ok, keymap = pcall(require, "config.keymap")
+        lazy_keys_cache = ok and type(keymap) == "table" and keymap.lazy_keys or false
+    end
+    if lazy_keys_cache then
+        return lazy_keys_cache[name]
+    end
+end
+
 -- keys 触发器只支持 n/x/o 模式下的普通函数映射，避免在表达式、
 -- 插入模式或终端模式中执行插件 setup。
 local function is_valid_key(key)
@@ -45,7 +57,7 @@ function L.apply_key_triggers(name)
         end
         for _, mode in ipairs(modes) do
             vim.keymap.set(mode, key.lhs, function()
-                if M.load(name) then
+                if M.loaded[name] or M.load(name) then
                     key.action()
                 end
             end, opts)
@@ -70,8 +82,7 @@ function L.setup_lazy(name, spec)
         if type(spec.keys) == "table" then
             keys = spec.keys
         else
-            local ok, keymap = pcall(require, "config.keymap")
-            keys = ok and type(keymap) == "table" and keymap.lazy_keys and keymap.lazy_keys[name] or nil
+            keys = get_lazy_keys(name)
         end
         if type(keys) == "table" then
             local valid = {}
@@ -130,10 +141,7 @@ function L.setup_lazy(name, spec)
                 pcall(vim.api.nvim_del_user_command, cmd)
                 local loaded = M.load(name)
                 if not loaded then
-                    -- 加载失败或等待构建时恢复占位命令，之后可以重试
-                    if M.specs[name] then
-                        L.setup_lazy(name, M.specs[name])
-                    end
+                    -- 加载失败或等待构建：触发器已由 M.load 统一重建，之后可以重试
                     return
                 end
 
@@ -154,6 +162,21 @@ function L.setup_lazy(name, spec)
             })
         end
     end
+end
+
+-- 加载失败后重建触发器，让之后的触发可以再次尝试加载：
+-- event/ft 的一次性自动命令在触发时已被消费，cmd 占位命令在重放前已被删除；
+-- keys 分发映射本就保留，重新注册只是覆盖同名映射。
+function L.restore_triggers(name)
+    local spec = M.specs[name]
+    -- 只处理已登记、未禁用、未加载且带触发器的插件
+    if not spec or M.disabled[name] or M.loaded[name] then
+        return
+    end
+    if spec.event == nil and spec.ft == nil and spec.cmd == nil and spec.keys == nil then
+        return
+    end
+    L.setup_lazy(name, spec)
 end
 
 -- 懒加载触发器清理；keys 分发映射需要保留，以便失败后重试
@@ -183,3 +206,4 @@ function L.cleanup_triggers(name)
 end
 
 return L
+

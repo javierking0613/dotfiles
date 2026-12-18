@@ -1,14 +1,10 @@
-return {
-    opts = {
-        style = 'night',
-        transparent = true,
-        styles = {
-            sidebars = 'transparent',
-            floats = 'transparent',
-        },
+require("tokyonight").setup({
+    style = "night",
+    transparent = true,
+    styles = {
+        sidebars = "transparent",
+        floats = "transparent",
     },
-    config = function (_, opts)
-        require('tokyonight').setup(opts)
-        vim.cmd.colorscheme('tokyonight')
-    end
-}
+})
+
+vim.cmd.colorscheme("tokyonight")

@@ -21,8 +21,21 @@ function M.plugin_name(spec)
         return spec.name
     end
     local src = spec.src or ""
+    if src == "" then
+        return nil
+    end
     local name = src:match("([^/]+)$") or src
     return name:gsub("%.git$", "")
+end
+
+-- 规范化 spec：把 spec[1] 的 src 提到 spec.src，并计算 name
+function M.normalize_spec(spec)
+    if type(spec[1]) == "string" and not spec.src then
+        spec.src = spec[1]
+        spec[1] = nil
+    end
+    spec.name = spec.name or M.plugin_name(spec)
+    return spec
 end
 
 -- 判断是否懒加载
@@ -100,8 +113,11 @@ function M.collect_specs(specs)
             local n = spec.name or M.plugin_name(spec)
             if not seen[n] then
                 seen[n] = true
-                table.insert(list, { src = M.resolve_src(src), name = n })
-
+                local entry = { src = M.resolve_src(src), name = n }
+                if spec.version then
+                    entry.version = spec.version
+                end
+                table.insert(list, entry)
                 if spec.deps then
                     local deps = type(spec.deps) == "table" and spec.deps or { spec.deps }
                     for _, dep in ipairs(deps) do
@@ -116,3 +132,4 @@ function M.collect_specs(specs)
 end
 
 return M
+
