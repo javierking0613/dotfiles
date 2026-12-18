@@ -4,7 +4,7 @@
 --  linter   : ruff    (经 efm)
 local tools = {
     {
-        formatCommand = 'ruff format --srdin-filename "${INPUT}" -',
+        formatCommand = 'ruff format --stdin-filename "${INPUT}" -',
         formatStdin = true,
     },
     {
@@ -43,5 +43,5 @@ return {
         },
     },
     efm = { python = tools },
-    packages = { "pyright", "black", "ruff" },
+    packages = { "pyright", "ruff" },
 }

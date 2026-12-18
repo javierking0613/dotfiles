@@ -49,11 +49,11 @@
 只使用 `vim.lsp` + `mason`，**不要引入** `nvim-lspconfig`、`mason-lspconfig` 或 `mason-tool-installer`。
 
 - 添加语言：创建 `lua/lsp/<lang>.lua`，返回 `{ servers = { [name] = cfg }, efm = { [filetype] = { entries } }, packages = { 'mason-pkg', ... } }`，然后在 `init.lua` 的 `lang_modules` 中加上 `'lsp.<lang>'`（注意 `lsp.` 前缀）。
-- `init.lua` 一次性设置 `vim.lsp.config('*', { position_encoding = 'utf-16' })`，用 `vim.lsp.config` + `vim.lsp.enable` 注册并启用每个服务器，按 filetype 合并 `efm` 条目，再注册一个覆盖这些 filetype 的 `efm-langserver`。
-- **格式化器和 linter 都应该是经 efm 运行的命令行工具**，不要用原生服务器的格式化能力，也不要另加独立的格式化/linter 插件；原生服务器在适用时设置 `provideFormatter = false`。Lua 也遵循这一规则：`lua_ls` 负责诊断等语言功能，不参与本配置的格式化流程；格式化由 `stylua` 经 efm 完成。`lsp/init.lua` 会把 mason 的 `bin` 前置到 `vim.env.PATH`（只影响 nvim），efm 依赖这一点找到这些 CLI。
+- `init.lua` 一次性设置 `vim.lsp.config('*', { offset_encoding = 'utf-16' })`，用 `vim.lsp.config` + `vim.lsp.enable` 注册并启用每个服务器，按 filetype 合并 `efm` 条目，再注册一个覆盖这些 filetype 的 `efm-langserver`。
+- **格式化器和 linter 一般都应该是经 efm 运行的命令行工具**，不要用原生服务器的格式化能力，也不要另加独立的格式化/linter 插件；原生服务器在适用时设置 `provideFormatter = false`。Lua 也遵循这一规则：`lua_ls` 负责诊断等语言功能，不参与本配置的格式化流程；格式化由 `stylua` 经 efm 完成。唯一例外是 Rust 的 clippy：它通过 `rust_analyzer` 的 `settings['rust-analyzer'].check.command = 'clippy'` 运行。`lsp/init.lua` 会把 mason 的 `bin` 前置到 `vim.env.PATH`（只影响 nvim），efm 依赖这一点找到这些 CLI。
 - **保存时格式化**在 `BufWritePre` 执行；它和 `<leader>lf` 都只接受 `efm` 客户端，其他客户端不会触发格式化。`<leader>lf` 定义在 `lua/config/keymap.lua`，调用 `require('lsp').format(0)`。
 - Mason 自动安装通过 `mason-registry` API 完成：缺失包在后台安装，没有任何缺失时跳过注册表刷新（正常启动不联网），安装失败会被吞掉。`require('lsp').required_packages` 是完整列表。
-- 当前覆盖的语言与工具：C/C++（`clangd`/`clang-format`）、JS/TS（`ts_ls`/`prettier`/`eslint_d`）、bash（`bashls`/`shfmt`/`shellcheck`）、HTML（`html`/`prettier`/`htmlhint`）、CSS/SCSS/LESS（`cssls`/`prettier`/`stylelint`）、Python（`pyright`/`black`/`ruff`）、Lua（`lua_ls`/`stylua`）、JSON/JSONC（`jsonls`/`prettier`）。
+- 当前覆盖的语言与工具：C/C++（`clangd`/`clang-format`）、JS/TS（`ts_ls`/`prettierd`/`eslint_d`）、bash（`bashls`/`shfmt`/`shellcheck`）、HTML（`html`/`prettierd`/`htmlhint`）、CSS/SCSS/LESS（`cssls`/`prettierd`/`stylelint`）、Python（`pyright`/`ruff` 同时做格式化与 lint）、Lua（`lua_ls`/`stylua`）、JSON/JSONC（`jsonls`/`prettierd`）、Rust（`rust_analyzer`/`rustfmt`/clippy；`rustfmt` 经 efm 且必须显式传 `--edition 2024`，因为它不读 `Cargo.toml`；mason 只安装 `rust-analyzer`，rustfmt/clippy 依赖系统工具链）。
 
 ## 插件相关注意事项
 
