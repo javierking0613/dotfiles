@@ -1,10 +1,10 @@
 -- HTML5
 --  server   : html (vscode-html-language-server)
---  formatter: prettier  (经 efm)
+--  formatter: prettierd  (经 efm)
 --  linter   : htmlhint  (经 efm)
 local tools = {
     {
-        formatCommand = 'prettier --parser html --stdin-filepath "${INPUT}"',
+        formatCommand = 'prettierd "${INPUT}"',
         formatStdin = true,
     },
     {
@@ -24,7 +24,7 @@ return {
             root_markers = { "package.json", ".git" },
             single_file_support = true,
             init_options = {
-                provideFormatter = false, -- 格式化交由 efm/prettier
+                provideFormatter = false, -- 格式化交由 efm/prettierd
                 embeddedLanguages = { css = true, javascript = true },
                 configurationSection = { "html", "css", "javascript" },
             },
@@ -41,5 +41,5 @@ return {
         },
     },
     efm = { html = tools },
-    packages = { "html-lsp", "prettier", "htmlhint" },
+    packages = { "html-lsp", "prettierd", "htmlhint" },
 }

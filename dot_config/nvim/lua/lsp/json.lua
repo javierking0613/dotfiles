@@ -1,10 +1,10 @@
 -- JSON
 --  server   : jsonls (vscode-json-language-server)
---  formatter: prettier (经 efm，默认 2 空格缩进)
--- json / jsonc 均由 prettier 格式化（保留注释）
+--  formatter: prettierd (经 efm，默认 2 空格缩进)
+-- json / jsonc 均由 prettierd 格式化（保留注释）
 local tools = {
     {
-        formatCommand = 'prettier --parser json --stdin-filepath "${INPUT}"',
+        formatCommand = 'prettierd "${INPUT}"',
         formatStdin = true,
     },
 }
@@ -17,7 +17,7 @@ return {
             root_markers = { ".git", "package.json", "tsconfig.json" },
             single_file_support = true,
             init_options = {
-                provideFormatter = false, -- 格式化交由 efm/prettier
+                provideFormatter = false, -- 格式化交由 efm/prettierd
             },
             settings = {
                 json = {
@@ -35,5 +35,5 @@ return {
         json = tools,
         jsonc = tools,
     },
-    packages = { "json-lsp", "prettier" },
+    packages = { "json-lsp", "prettierd" },
 }

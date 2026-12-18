@@ -83,6 +83,7 @@ local lang_modules = {
     "lsp.python",
     "lsp.lua",
     "lsp.json",
+    "lsp.rust",
 }
 
 -- efm 的 languages 表：filetype -> 工具条目列表

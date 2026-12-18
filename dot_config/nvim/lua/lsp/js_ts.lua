@@ -1,9 +1,9 @@
 -- JavaScript / TypeScript
 --  server   : ts_ls  (typescript-language-server)
---  formatter: prettier   (经 efm)
+--  formatter: prettierd   (经 efm)
 --  linter   : eslint_d   (经 efm)
-local prettier = {
-    formatCommand = 'prettier --stdin-filepath "${INPUT}"',
+local prettierd = {
+    formatCommand = 'prettierd "${INPUT}"',
     formatStdin = true,
 }
 local eslint = {
@@ -13,7 +13,7 @@ local eslint = {
     lintIgnoreExitCode = true,
     lintSource = "eslint_d",
 }
-local tools = { prettier, eslint }
+local tools = { prettierd, eslint }
 
 return {
     servers = {
@@ -35,5 +35,5 @@ return {
         typescript = tools,
         typescriptreact = tools,
     },
-    packages = { "typescript-language-server", "prettier", "eslint_d" },
+    packages = { "typescript-language-server", "prettierd", "eslint_d" },
 }

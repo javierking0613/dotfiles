@@ -6,7 +6,7 @@ require('nvim-treesitter').setup({})
 -- c/lua/markdown/vim 等由系统 runtime 自带，无需重复安装
 require('nvim-treesitter').install({
     'cpp', 'python', 'bash', 'javascript', 'typescript', 'tsx',
-    'css', 'scss', 'html', 'json',
+    'css', 'scss', 'html', 'json', 'rust',
 })
 
 -- 对已装 parser 的文件类型启用 treesitter 高亮

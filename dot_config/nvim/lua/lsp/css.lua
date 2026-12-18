@@ -1,9 +1,9 @@
 -- CSS3 (含 scss / less)
 --  server   : cssls (vscode-css-language-server)
---  formatter: prettier  (经 efm)
+--  formatter: prettierd  (经 efm)
 --  linter   : stylelint (经 efm，需用户自备 .stylelintrc)
-local prettier = {
-    formatCommand = 'prettier --stdin-filepath "${INPUT}"',
+local prettierd = {
+    formatCommand = 'prettierd "${INPUT}"',
     formatStdin = true,
 }
 local stylelint = {
@@ -13,7 +13,7 @@ local stylelint = {
     lintIgnoreExitCode = true,
     lintSource = "stylelint",
 }
-local tools = { prettier, stylelint }
+local tools = { prettierd, stylelint }
 
 return {
     servers = {
@@ -23,7 +23,7 @@ return {
             root_markers = { "package.json", ".git" },
             single_file_support = true,
             init_options = {
-                provideFormatter = false, -- 格式化交由 efm/prettier
+                provideFormatter = false, -- 格式化交由 efm/prettierd
             },
             settings = {
                 css = { validate = true },
@@ -37,5 +37,5 @@ return {
         scss = tools,
         less = tools,
     },
-    packages = { "css-lsp", "prettier", "stylelint" },
+    packages = { "css-lsp", "prettierd", "stylelint" },
 }
