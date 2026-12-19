@@ -10,10 +10,10 @@ map("n", "<C-q>", "<cmd>quit<CR>", { desc = "关闭当前窗口" })
 map("i", "<C-q>", "<cmd>quit<CR>", { desc = "关闭当前窗口" })
 
 -- 窗口操作
-map("n", "<leader>sv", "<C-w>v", { desc = "垂直分割窗口" })
-map("n", "<leader>ss", "<C-w>s", { desc = "水平分割窗口" })
-map("n", "<leader>se", "<C-w>=", { desc = "等分窗口" })
-map("n", "<leader>sq", "<C-w>c", { desc = "关闭当前窗口" })
+map("n", "<leader>wv", "<C-w>v", { desc = "垂直分割窗口" })
+map("n", "<leader>ws", "<C-w>s", { desc = "水平分割窗口" })
+map("n", "<leader>we", "<C-w>=", { desc = "等分窗口" })
+map("n", "<leader>wq", "<C-w>c", { desc = "关闭当前窗口" })
 
 -- 复制粘贴
 map("n", "<leader>y", '"+y', { desc = "复制到剪贴板" })
@@ -68,7 +68,7 @@ map("n", "<leader>b", function()
 end, { desc = "切换缓冲区" })
 
 -- LSP 相关
--- 格式化逻辑统一在 lsp/init.lua，客户端只接受 efm
+-- 格式化逻辑统一在 lsp/init.lua，客户端只接受专用格式化服务（efm / rustfmt）
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "清除高亮显示" })
 map("n", "<leader>lf", function()
     require("lsp").format(0)

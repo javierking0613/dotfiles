@@ -32,7 +32,7 @@ require("snacks").setup({
             (function()
                 local ms -- 首次渲染时算一次，避免 resize/重开时数值随时间增长
                 return function()
-                    local plugins = require("plugins")
+                    local plugins = require("plugins.core.state")
                     local loaded = vim.tbl_count(plugins.loaded or {})
                     local total = vim.tbl_count(plugins.specs or {})
                     if not ms then

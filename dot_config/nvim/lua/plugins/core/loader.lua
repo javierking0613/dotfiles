@@ -76,7 +76,7 @@ function M.load_config(name)
     end
     table.insert(candidates, name)
 
-    local plugin_ok, last_err = false, nil
+    local plugin_ok, mod, last_err = false, nil, nil
     for _, cand in ipairs(candidates) do
         local req_ok, m = pcall(require, cand)
         if req_ok then
@@ -89,6 +89,9 @@ function M.load_config(name)
     if not plugin_ok then
         notify.error("plugins", "require 插件模块 " .. name .. " 失败", last_err)
         return false
+    end
+    if type(mod) ~= "table" then
+        return true
     end
     if type(mod.setup) == "function" then
         local s_ok, s_err = pcall(mod.setup, type(mod.opts) == "table" and mod.opts or nil)

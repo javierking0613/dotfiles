@@ -5,13 +5,13 @@ local M = {}
 -- LSP 入口
 -- 仅使用 vim.lsp 与 mason：
 --   · 原生语言服务   -> vim.lsp.config / vim.lsp.enable
---   · 命令行格式化   -> 经 efm-langserver（一个 LSP 服务）承载
---     诊断工具          因此也走 vim.lsp
+--   · 命令行格式化   -> 经 efm-langserver 承载（Rust 的 rustfmt 由进程内 LSP 服务承担）
+--     诊断工具          统一走 vim.lsp
 --   · 工具安装       -> mason（mason-registry API）
 -- 每种语言在 lua/lsp/<lang>.lua 中定义，此处统一聚合。
 -- ═══════════════════════════════════════════════════════════
 local mason_bin = vim.fn.stdpath("data") .. "/mason/bin"
-if vim.fn.isdirectory(mason_bin) == 1 then
+if vim.fn.isdirectory(mason_bin) == 1 and not vim.tbl_contains(vim.split(vim.env.PATH, ":"), mason_bin) then
     vim.env.PATH = mason_bin .. ":" .. vim.env.PATH
 end
 -- ─────────────────────────────────────────────
@@ -35,10 +35,15 @@ vim.diagnostic.config({
 
 -- ─────────────────────────────────────────────
 -- 格式化键映射 + 保存时格式化
--- 本配置的格式化入口只使用 efm 客户端；原生语言服务不参与格式化流程
+-- 本配置的格式化入口只使用专用格式化客户端（efm 与进程内 rustfmt）；原生语言服务不参与格式化流程
 -- ─────────────────────────────────────────────
+local formatter_clients = {
+    efm = true,
+    rustfmt = true,
+}
+
 local function is_formatter(client)
-    return client.name == "efm"
+    return formatter_clients[client.name] == true
 end
 
 local function format(bufnr)
@@ -126,7 +131,7 @@ for _, mod_name in ipairs(lang_modules) do
 end
 
 -- ═══════════════════════════════════════════════════════════
--- efm-langserver：承载全部命令行 formatter / linter
+-- efm-langserver：承载除 Rust 外的命令行 formatter / linter
 -- ═══════════════════════════════════════════════════════════
 local efm_filetypes = vim.tbl_keys(efm_languages)
 table.sort(efm_filetypes)
