@@ -4,8 +4,8 @@
 
 ## 目录与启动流程
 
-- `init.lua`：记录 `vim.g.start_time`，然后依次用 `pcall` 加载 `config` → `plugins` → `lsp`。单个模块失败只提示，不中断启动。
-- `lua/config/`：`options`、`keymap`、`autocmds`、`functions`，由 `config/init.lua` 聚合；`notify.lua` 是独立的消息封装。
+- `init.lua`：记录 `vim.g.start_time`，先用 `pcall` 加载 `config.functions`（失败时退回内置的最小 `vim.notify` 封装），再依次用 `pcall` 加载 `config` → `plugins` → `lsp`。单个模块失败只提示，不中断启动。
+- `lua/config/`：`options`、`keymap`、`autocmds`、`functions`，由 `config/init.lua` 聚合；`functions.lua` 同时提供通用辅助函数和统一通知封装。它必须保持为无依赖叶子模块（只调用 `vim.*`）：启动最早期和插件管理器的 core 模块都会直接 require 它，不要在其中 require 其他 `config.*` 或插件模块。
 - `lua/config/keymap.lua`：设置 leader，并集中保存**所有显式键位**，包括 LSP 格式化、flash、opencode、yazi 窗口内键位、snacks 仪表盘菜单项等。插件配置文件只读取这里导出的数据，不得再自行定义绑定。
   - `require('config.keymap').yazi`：供 `plugins/yazi.lua` 使用。
   - `require('config.keymap').snacks_dashboard`：供 `plugins/snacks.lua` 的仪表盘 `preset.keys` 使用。
@@ -18,7 +18,7 @@
 - `lua/plugins/<name>.lua`：可选的插件配置，文件名必须等于插件的派生名（即 `spec.name`）；loader 用 `nvim_get_runtime_file` 探测该文件是否存在，存在才执行配置。没有该文件时，只有 `spec.setup = true` 才会自动调用插件的 `setup()`。
   - 当前 `visual-surround`、`gitsigns`、`nvim-autopairs`、`nvim-ts-autotag`、`todo-comments`、`trouble`、`mini.comment` 使用 `setup = true`；其余无配置文件的插件（如 `barbar.nvim`、`rainbow-delimiters.nvim`）只 `packadd`，不调用 `setup()`。不要为已经和默认值完全一致的配置重新创建一个只重复默认值的文件。
   - `lua/plugins/nvim-treesitter.lua`：安装固定 parser 列表（`c`/`lua`/`markdown`/`vim` 来自运行时，不重复列出；新增 parser 首次启动要联网下载并编译，已安装则跳过），并在 `FileType` 时用 `vim.treesitter.start()` 启用高亮。新增语言应加到 `install({...})`，不要用旧的 `ensure_installed` 选项。检查 parser 是否存在用 `vim.treesitter.language.inspect`——0.13 的 `language.add` 不校验。
-- `lua/lsp/init.lua`：LSP 入口；各语言配置位于 `lua/lsp/<lang>.lua`，`lua/lsp/rustfmt_server.lua` 是 Rust 专用的进程内 LSP 格式化服务。
+- `lua/lsp/init.lua`：LSP 入口；各语言配置位于 `lua/lsp/<lang>.lua`。
 - `nvim-pack-lock.json`：由 `vim.pack` 写入的固定版本，**不要手动编辑**。
 
 ## 插件管理器（`lua/plugins/core/`）
@@ -55,10 +55,10 @@
 
 - 添加语言：创建 `lua/lsp/<lang>.lua`，返回 `{ servers = { [name] = cfg }, efm = { [filetype] = { entries } }, packages = { 'mason-pkg', ... } }`，然后在 `init.lua` 的 `lang_modules` 中加上 `'lsp.<lang>'`（注意 `lsp.` 前缀）。
 - `init.lua` 一次性设置 `vim.lsp.config('*', { position_encoding = 'utf-16' })`，用 `vim.lsp.config` + `vim.lsp.enable` 注册并启用每个服务器，按 filetype 合并 `efm` 条目，再注册一个覆盖这些 filetype 的 `efm-langserver`。0.13 中 `vim.lsp.config` 是可调用表：读取解析后的配置用 `vim.lsp.config[name]`，直接写 `vim.lsp.config(name)` 会报 cfg 必须为 table。
-- **格式化器和 linter 都应该是经 `vim.lsp` 驱动的命令行工具**，一般统一经 efm 交由 `vim.lsp`，Rust 属例外情况；不要用原生语言服务器的格式化能力，也不要另加独立的格式化/linter 插件；原生服务器在适用时设置 `provideFormatter = false`。Lua 也遵循这一规则：`lua_ls` 负责诊断等语言功能，不参与本配置的格式化流程；格式化由 `stylua` 经 efm 完成。Rust 有两处例外：`rustfmt` 不经过 efm，而是由 `lua/lsp/rustfmt_server.lua`（`cmd` 为函数的进程内 LSP 客户端 `rustfmt`）调用 `config.functions.rustfmt_edition` 解析 edition 后异步运行 `rustfmt`；clippy 通过 `rust_analyzer` 的 `settings['rust-analyzer'].check.command = 'clippy'` 运行。`lsp/init.lua` 会把 mason 的 `bin` 前置到 `vim.env.PATH`（只影响 nvim），efm 依赖这一点找到这些 CLI。
-- **保存时格式化**在 `BufWritePre` 执行；它和 `<leader>lf` 只接受专用格式化客户端（`efm` 与 `rustfmt`），原生语言服务不会触发格式化。`<leader>lf` 定义在 `lua/config/keymap.lua`，调用 `require('lsp').format(0)`。
+- **格式化器和 linter 都经 `vim.lsp` 驱动**：命令行格式化/lint 一般统一经 `efm-langserver`，不要另加独立的格式化/lint 插件；支持格式化的原生服务器（`cssls`/`html`/`jsonls`）设置 `provideFormatter = false`。Lua 也遵循这一规则：`lua_ls` 负责诊断等语言功能，不参与本配置的格式化流程；格式化由 `stylua` 经 efm 完成。目前仅 Rust 是例外：格式化直接使用 `rust_analyzer` 内置的 rustfmt，lint 通过 `rust_analyzer` 的 `settings['rust-analyzer'].check.command = 'clippy'` 运行；不要再为 Rust 配 efm 条目或额外的格式化服务。`lsp/init.lua` 会把 mason 的 `bin` 前置到 `vim.env.PATH`（只影响 nvim），efm 依赖这一点找到这些 CLI。
+- **保存时格式化**在 `BufWritePre` 执行；它和 `<leader>lf` 只接受 `formatter_clients` 中登记的客户端（`efm` 与 `rust_analyzer`），其他原生语言服务即使声明格式化能力也不会被调用。`<leader>lf` 定义在 `lua/config/keymap.lua`，调用 `require('lsp').format(0)`。
 - Mason 自动安装通过 `mason-registry` API 完成：缺失包在后台安装，没有任何缺失时跳过注册表刷新（正常启动不联网），安装失败会被吞掉；安装的包名必须与 mason registry 一致。`require('lsp').required_packages` 是完整列表。
-- 当前覆盖的语言与工具：C/C++（`clangd`/`clang-format`）、JS/TS（`ts_ls`/`prettierd`/`eslint_d`）、bash（`bashls`/`shfmt`/`shellcheck`）、HTML（`html`/`prettierd`/`htmlhint`）、CSS/SCSS/LESS（`cssls`/`prettierd`/`stylelint`）、Python（`pyright`/`ruff` 同时做格式化与 lint）、Lua（`lua_ls`/`stylua`）、JSON/JSONC（`jsonls`/`prettierd`）、Rust（`rust_analyzer`/`rustfmt`/clippy；`rustfmt` 由进程内 LSP 服务 `rustfmt` 承载，经 `config.functions.rustfmt_edition` 内置的纯 Lua TOML 解析器按最近一层 `.rustfmt.toml`/`rustfmt.toml` 的顶层 `edition`（或非法配置交给 `rustfmt` 报错）→ 最近 `Cargo.toml` 的 `[package].edition`（含 `edition.workspace = true`、`[package].workspace` 与 `[workspace.package]`）→ `2024` 兜底解析 edition，`style_edition` 等其余格式项仍由 `rustfmt` 在文件所在目录下自行读取；mason 只安装 `rust-analyzer`，rustfmt/clippy 依赖系统工具链）。
+- 当前覆盖的语言与工具：C/C++（`clangd`/`clang-format`）、JS/TS（`ts_ls`/`prettierd`/`eslint_d`）、bash（`bashls`/`shfmt`/`shellcheck`）、HTML（`html`/`prettierd`/`htmlhint`）、CSS/SCSS/LESS（`cssls`/`prettierd`/`stylelint`）、Python（`pyright`/`ruff` 同时做格式化与 lint）、Lua（`lua_ls`/`stylua`）、JSON/JSONC（`jsonls`/`prettierd`）、Rust（`rust_analyzer`；格式化走 rust-analyzer 内置 rustfmt，lint 走 clippy；mason 只安装 `rust-analyzer`，`rustfmt`/`clippy` 依赖系统工具链）。
 
 ## 插件相关注意事项
 
@@ -71,7 +71,7 @@
 
 - Leader 是**空格**；缩进 4 个空格，`expandtab`。
 - 代码注释使用**中文**，编辑时保持这一约定。
-- 用户通知统一通过 `require('config.notify')` 的 `info`/`warn`/`error(tag, msg, err?)` 发送：格式为 `[<模块>] <主体/动作> <结果>[: <原因>]`，正文用中文、标识符原样保留；固定标签为 `nvim`/`config`/`keymap`/`plugins`/`build`/`lsp`/`mason`。`ERROR` 必须携带底层错误，`WARN` 表示降级或忽略，`INFO` 只用于后台或自动行为的状态变化。
+- 用户通知统一通过 `require('config.functions')` 的 `info`/`warn`/`error(tag, msg, err?)` 发送：格式为 `[<模块>] <主体/动作> <结果>[: <原因>]`，正文用中文、标识符原样保留；固定标签为 `nvim`/`config`/`keymap`/`plugins`/`build`/`lsp`/`mason`。`ERROR` 必须携带底层错误，`WARN` 表示降级或忽略，`INFO` 只用于后台或自动行为的状态变化。
 - JSON/JSONC 缓冲区使用 2 空格缩进；纯 `text` 文件设置 `vim.b.completion = false`（blink 读取它）。这两个 autocmd 都在启动期注册于 `lua/config/autocmds.lua`，不依赖插件加载顺序。
 - 需要作用于已打开缓冲区或非常早期缓冲区的通用 autocmd 应放在 `lua/config/autocmds.lua`，不要依赖懒加载插件的配置——大多数插件是懒加载的，其配置可能到触发后才执行；插件专属事件（如 `OpencodeEvent`）留在对应插件文件。
 - 使用现有的 0.13 API（`vim.hl.hl_op`、`vim.diagnostic.jump`、`vim.pack`）。`vim.hl.on_yank` 在 0.13 已弃用，改用 `vim.hl.hl_op`，不要改回去。

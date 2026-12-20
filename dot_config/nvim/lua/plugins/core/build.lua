@@ -3,7 +3,7 @@
 -- 必须先于 M.setup() 里的 vim.pack.add 加载，才能收到首次安装事件。
 local M = require("plugins.core.state")
 local S = require("plugins.core.spec")
-local notify = require("config.notify")
+local notify = require("config.functions")
 
 local B = {}
 

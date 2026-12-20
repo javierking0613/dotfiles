@@ -3,7 +3,7 @@ require("which-key").setup({
     spec = {
         { "<leader>l", group = "LSP" },
         { "<leader>o", group = "OpenCode" },
-        { "<leader>s", group = "Windows" },
+        { "<leader>w", group = "Windows" },
     },
     delay = function(ctx)
         return ctx.plugin and 0 or 200

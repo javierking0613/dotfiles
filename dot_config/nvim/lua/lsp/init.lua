@@ -1,11 +1,11 @@
-local notify = require("config.notify")
+local notify = require("config.functions")
 local M = {}
 
 -- ═══════════════════════════════════════════════════════════
 -- LSP 入口
 -- 仅使用 vim.lsp 与 mason：
 --   · 原生语言服务   -> vim.lsp.config / vim.lsp.enable
---   · 命令行格式化   -> 经 efm-langserver 承载（Rust 的 rustfmt 由进程内 LSP 服务承担）
+--   · 命令行格式化   -> 大部分经 efm-langserver 走 vim.lsp，也可直接由进程内 LSP 走 vim.lsp
 --     诊断工具          统一走 vim.lsp
 --   · 工具安装       -> mason（mason-registry API）
 -- 每种语言在 lua/lsp/<lang>.lua 中定义，此处统一聚合。
@@ -39,7 +39,7 @@ vim.diagnostic.config({
 -- ─────────────────────────────────────────────
 local formatter_clients = {
     efm = true,
-    rustfmt = true,
+    ["rust_analyzer"] = true,
 }
 
 local function is_formatter(client)

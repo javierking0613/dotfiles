@@ -1,6 +1,6 @@
 -- 清理未注册插件：只保留清单顶层条目及其递归依赖。
 local S = require("plugins.core.spec")
-local notify = require("config.notify")
+local notify = require("config.functions")
 
 local M = {}
 

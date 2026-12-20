@@ -1,4 +1,4 @@
-local notify = require("config.notify")
+local notify = require("config.functions")
 local map = vim.keymap.set
 local M = {}
 vim.g.mapleader = " "

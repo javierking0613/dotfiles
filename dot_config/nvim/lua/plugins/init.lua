@@ -4,7 +4,7 @@ local M = require("plugins.core.state")
 local S = require("plugins.core.spec")
 local B = require("plugins.core.build")
 local C = require("plugins.core.cleanup")
-local notify = require("config.notify")
+local notify = require("config.functions")
 
 -- loader 在 require 时把 M.load / M.add / M.load_config 挂到共享状态表上
 require("plugins.core.loader")

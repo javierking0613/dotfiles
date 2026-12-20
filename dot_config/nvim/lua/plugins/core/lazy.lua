@@ -1,7 +1,7 @@
 -- 懒加载触发器：event / ft / cmd / keys 四种。
 -- keys 描述符由 config/keymap.lua 的 M.lazy_keys 提供，这里只负责注册与清理。
 local M = require("plugins.core.state")
-local notify = require("config.notify")
+local notify = require("config.functions")
 
 local L = {}
 

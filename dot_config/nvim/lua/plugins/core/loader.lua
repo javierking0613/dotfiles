@@ -4,7 +4,7 @@ local M = require("plugins.core.state")
 local S = require("plugins.core.spec")
 local B = require("plugins.core.build")
 local L = require("plugins.core.lazy")
-local notify = require("config.notify")
+local notify = require("config.functions")
 
 local config_exists = {}
 
